@@ -1,0 +1,7 @@
+# The pictures of the game carousel, one line per set in the order of
+# sal_sets (salamand/sal.h): the title screen of each game, from the frames
+# tools/carousel_frames.sh takes. The frame is the 320x240 canvas with the 256x224 picture at x 32-287, rows 8-231.
+#
+# name     frame                        x0  y0   x1   y1  [vertical]
+salamand   salamand/frame_00560.ppm     32   8  288  232
+lifefrce   lifefrce/frame_00560.ppm     32   8  288  232
