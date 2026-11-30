@@ -13,6 +13,10 @@ An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP23
 
 # Changelog
 
+## v0.4.1
+
+- The settings menu now marks SAVE with an asterisk when a DIP switch is changed, as it does for the other settings.
+
 ## v0.4
 
 - **Game carousel.** With both games on the SD card, the menu at start-up now shows the title screen of each game, with its name next to it. When pico-bootLoader's attract mode starts the game, the carousel first moves to the one it picked (*Salamander* or *Lifeforce*).
