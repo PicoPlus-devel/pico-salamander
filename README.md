@@ -228,10 +228,10 @@ On the Fruit Jam with the [Touch Deck](#fruit-jam-touch-deck) (HW_CONFIG 19), th
 
 | Controller | What works |
 | --- | --- |
-| USB gamepad (XInput, DualShock 4 / DualSense, generic HID, 8BitDo) | Everything: moving, shooting, power-up, missile, Start and Coin, and the settings menu. Buttons are read by position, so the right-hand face button shoots, the bottom one takes the power-up and the top or left one fires the missile: **B / A / Y or X** on an Xbox pad, **Circle / Cross / Triangle or Square** on a PlayStation pad. The d-pad moves the ship. |
-| USB keyboard | Everything: the arrow keys move, **X** shoots, **Z** takes the power-up, **C** or **V** fires the missile, **S** is Start and **A** is Coin. In the menus, Enter selects and Esc goes back. |
-| SNES controller on the GPIO port | Everything: **A** shoots, **B** takes the power-up, **X** or **Y** fires the missile. |
-| NES controller on the GPIO port | Playable: **A** shoots, **B** takes the power-up. The NES controller has no third button, so the separate missile button of Lifeforce (Japan) is not available; in Salamander and in the US Lifeforce, the shoot button fires the missiles as well. |
+| USB gamepad (XInput, DualShock 4 / DualSense, generic HID, 8BitDo) | Everything: moving, shooting, power-up, missile, Start and Coin, and the settings menu. The *Button Layout* setting chooses the buttons; see [In-game controls](#in-game-controls). The d-pad moves the ship. |
+| USB keyboard | Everything: the arrow keys move, **Z** shoots, **X** takes the power-up, **C** or **V** fires the missile of Lifeforce (Japan), and **V** shoots in the other games, **S** is Start and **A** is Coin. In the menus, Enter selects and Esc goes back. |
+| SNES controller on the GPIO port | Everything; see [In-game controls](#in-game-controls). |
+| NES controller (USB or GPIO port) | Playable: **B** shoots, **A** takes the power-up. The NES controller has no third button, so the separate missile button of Lifeforce (Japan) is not available; in Salamander and in the US Lifeforce, the shoot button fires the missiles as well. |
 | Wii Classic / SNES-Classic-mini pad (I2C port) | Everything, with the same button labels as the SNES controller. Player 1 only. |
 
 Two players play at the same time, each with a controller. The first USB controller or keyboard, the controller on the first GPIO port and the Wii Classic controller are combined into player 1; the second USB controller and the controller on the second GPIO port into player 2. Each GPIO port is read separately, so the two ports may hold different types of controller.
@@ -244,21 +244,29 @@ See the [pico-infonesPlus README](https://github.com/PicoPlus-devel/pico-infones
 
 Salamander has an eight-way joystick and two buttons for each player: the power-up, and shoot, which fires the missiles as well. Lifeforce (Japan) has a third button for the missiles and a power meter, as in Gradius.
 
+On a NES controller, **B** shoots and **A** takes the power-up. On a controller with four face buttons (SNES, Xbox, PlayStation, Wii Classic), the *Button Layout* setting in the settings menu chooses the buttons, as in pico-infonesPlus. **NES**, the default, uses them as a NES controller: the bottom button shoots, the right one takes the power-up and the left one fires the missile of Lifeforce (Japan), or shoots in the other games. **SNES** uses them as SNES games do: the left button shoots, the bottom one takes the power-up and the right one fires the missile of Lifeforce (Japan), or shoots in the other games. All arcade games share the setting.
+
+| Action | NES controller | Button Layout SNES | Button Layout NES | Keyboard |
+| --- | --- | --- | --- | --- |
+| Shoot (Salamander: shoot and missile) | B | Y | B | Z |
+| Power-up | A | B | A | X |
+| Missile (Lifeforce Japan); shoot in the other games | - | A | Y | V |
+| Missile (Lifeforce Japan) | - | X | X | C |
+
+The two layout columns name the buttons as on a SNES controller. On an Xbox pad, SNES Y, B, A and X are X, A, B and Y; on a PlayStation pad they are Square, Cross, Circle and Triangle.
+
 | Action | SNES / Wii Classic | Xbox pad | PlayStation pad | NES controller | Keyboard |
 | --- | --- | --- | --- | --- | --- |
 | Move the ship | D-pad | D-pad | D-pad | D-pad | Arrow keys |
-| Shoot (Salamander: shoot and missile) | A (right-hand face button) | B | Circle | A | X |
-| Power-up | B (bottom face button) | A | Cross | B | Z |
-| Missile (Lifeforce Japan) | X or Y | Y or X | Triangle or Square | - | C or V |
 | 1 player start | Start | Menu | Options | Start | S |
 | 2 player start | Start on the second controller | Menu on the second controller | Options on the second controller | Start on the second controller | - |
 | Insert a coin | Select (on release) | View | Share | Select | A |
 | Frame rate display on/off | Start + A | Menu + B | Options + Circle | Start + A | S + X |
 | Settings menu | Select + Start | View + Menu | Share + Options | Select + Start | A + S |
 
-A coin is inserted when SELECT is released, and only when no other button was pressed while it was held, so opening the settings menu does not insert a coin. Each controller's SELECT feeds its own coin slot: a two player game is started with a credit from each controller (or two from the first) and START on the second controller. While START is held, A switches the frame rate display (top left, in the border) on or off instead of shooting; the same setting is also in the settings menu. A has a rapid fire setting.
+A coin is inserted when SELECT is released, and only when no other button was pressed while it was held, so opening the settings menu does not insert a coin. Each controller's SELECT feeds its own coin slot: a two player game is started with a credit from each controller (or two from the first) and START on the second controller. While START is held, A switches the frame rate display (top left, in the border) on or off; the same setting is also in the settings menu. Shooting has a rapid fire setting, *Rapid Fire on B*, named after the NES controller's button.
 
-**SELECT + START** opens the settings menu while the game keeps its state; leaving the menu returns to where you were. It offers the screen mode (with or without scanlines) and the scanline type, the frame rate display, audio on/off, rapid fire on A, the external audio output on boards that have one, the volume and the NeoPixel VU meter on the Fruit Jam, *Reset Game*, the controller test screen, [USB drive mode](#usb-drive-mode), BOOTSEL mode, the overscan fix for the menus, the [DIP switches](#dip-switches) of the running game and, on boards with PSRAM, *Disable PSRAM*. With both games on the card it also offers *Quit game*, which returns to the menu that chooses the game, and when started from pico-bootLoader *Return to boot loader*. Settings are remembered on the SD card. In the settings menu, press SELECT on any setting to jump straight to the SAVE/CANCEL/DEFAULT row. Changes are only applied when **SAVE** is selected.
+**SELECT + START** opens the settings menu while the game keeps its state; leaving the menu returns to where you were. It offers the screen mode (with or without scanlines) and the scanline type, the frame rate display, audio on/off, the button layout, rapid fire on B, the external audio output on boards that have one, the volume and the NeoPixel VU meter on the Fruit Jam, *Reset Game*, the controller test screen, [USB drive mode](#usb-drive-mode), BOOTSEL mode, the overscan fix for the menus, the [DIP switches](#dip-switches) of the running game and, on boards with PSRAM, *Disable PSRAM*. With both games on the card it also offers *Quit game*, which returns to the menu that chooses the game, and when started from pico-bootLoader *Return to boot loader*. Settings are remembered on the SD card. In the settings menu, press SELECT on any setting to jump straight to the SAVE/CANCEL/DEFAULT row. Changes are only applied when **SAVE** is selected.
 
 **Overscan fix in menu** is meant for TVs that cut off the edges of the picture: **Rows** leaves the top and bottom text rows of the settings menu blank, **Rows & columns** also leaves the first and last columns blank. It applies to the settings menu only, not to the game picture.
 

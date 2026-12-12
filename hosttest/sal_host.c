@@ -62,8 +62,10 @@
  *   --scale N      window size, N times the picture (default 3)
  *   --mute         no sound output; paced on a timer
  * The keys are those of a USB keyboard on the board, mapped as on the board
- * (sal_input.c): arrows joystick, X shoot, Z power-up, C or V missile, A coin
- * (when released), S start; also MAME's 5 coin, 1 start, 2 two player start.
+ * (sal_input.c, a keyboard plays as a NES pad): arrows joystick, Z shoot, X
+ * power-up, C missile (Lifeforce Japan), V missile in Lifeforce Japan and
+ * shoot in the others, A coin (when released), S start; also MAME's 5 coin, 1
+ * start, 2 two player start.
  * A+S resets the game (the board opens its settings menu). Space pauses, N
  * steps a frame while paused, Tab (held) fast-forwards, F12 dumps the frame
  * on screen, Esc quits.
@@ -767,13 +769,14 @@ int main(int argc, char **argv)
     sal_pads_t pads;
     sal_pads_reset(&pads);
     pads.wait_release = 0;
+    pads.three_buttons = sal_pads_three_buttons(set, variant);
     uint32_t pad = 0; /* live: the keyboard */
     int quit = 0;
     int max_events = 0; /* the most events in a frame (SAL_MAX_EVENTS) */
     for (int f = 0; f < frames && !quit; f++)
     {
         int settings = 0, fps = 0;
-        uint32_t in = sal_pads_map(&pads, pad, 0, 0, &settings, &fps);
+        uint32_t in = sal_pads_map(&pads, pad, 0, sal_pads_roles(pad, 0), 0, 0, &settings, &fps);
         if (settings)
         {
             printf("frame %d: SELECT+START: reset\n", f);
@@ -792,10 +795,11 @@ int main(int argc, char **argv)
         {
             static const uint32_t dirs[4] = {SAL_IN_LEFT, SAL_IN_UP, SAL_IN_RIGHT, SAL_IN_DOWN};
             const int p = f - play_at;
+            /* shoot (and the missile), power-up: see sal.h */
             if ((p & 15) < 4)
-                in |= SAL_IN_B2 | SAL_IN_B3;
+                in |= pads.three_buttons ? SAL_IN_B2 | SAL_IN_B3 : SAL_IN_B1;
             if ((p % 600) < 4)
-                in |= SAL_IN_B1;
+                in |= pads.three_buttons ? SAL_IN_B1 : SAL_IN_B2;
             in |= dirs[(p / 45) & 3];
         }
 

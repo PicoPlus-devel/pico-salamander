@@ -64,8 +64,13 @@ typedef enum
 #define SAL_IN_RIGHT 0x02
 #define SAL_IN_UP 0x04
 #define SAL_IN_DOWN 0x08
-#define SAL_IN_B1 0x10 /* power-up */
-#define SAL_IN_B2 0x20 /* shoot (Salamander: shoot and missile) */
+/* Buttons 1 and 2 swap roles between the versions (checked with the host
+ * harness; MAME gives Lifeforce Japan input ports of its own): Salamander and
+ * Lifeforce US shoot (with the missiles) with button 1 and take the power-up
+ * with button 2, Lifeforce Japan the other way round, and it fires the
+ * missile with button 3. */
+#define SAL_IN_B1 0x10 /* shoot (Lifeforce Japan: power-up) */
+#define SAL_IN_B2 0x20 /* power-up (Lifeforce Japan: shoot) */
 #define SAL_IN_B3 0x40 /* missile (Lifeforce Japan) */
 #define SAL_IN_P2(b) ((uint32_t)(b) << 8)
 #define SAL_IN_START1 0x10000u

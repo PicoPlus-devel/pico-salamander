@@ -4,6 +4,8 @@
  */
 #include "sal_input.h"
 
+#include <string.h>
+
 #include "sal.h"
 
 /* A coin switch is a pulse: held this many frames. */
@@ -17,8 +19,34 @@ void sal_pads_reset(sal_pads_t *s)
     s->wait_release = 1;
 }
 
-static uint32_t player(uint32_t pad, int rapid_a, int rapid_phase)
+int sal_pads_three_buttons(int set, int variant)
 {
+    /* by MAME's name, whatever the order of the variants */
+    return set == SAL_SET_LIFEFRCE && variant >= 0 && variant < sal_sets[set].nvariants &&
+           !strcmp(sal_sets[set].variant_set[variant], "lifefrcej");
+}
+
+uint32_t sal_pads_roles(uint32_t pad, int snes_layout)
+{
+    if (snes_layout)
+        return pad;
+    uint32_t r = pad & ~(uint32_t)(SAL_PAD_A | SAL_PAD_B | SAL_PAD_Y);
+    if (pad & SAL_PAD_B)
+        r |= SAL_PAD_Y;
+    if (pad & SAL_PAD_A)
+        r |= SAL_PAD_B;
+    if (pad & SAL_PAD_Y)
+        r |= SAL_PAD_A;
+    return r;
+}
+
+/* One player's buttons by role (sal_pads_roles()) to the cabinet's. */
+static uint32_t player(uint32_t pad, int rapid, int rapid_phase, int three_buttons)
+{
+    /* Lifeforce Japan (three_buttons) shoots with button 2 and takes the
+     * power-up with button 1; the others the other way round (see sal.h) */
+    const uint32_t shoot = three_buttons ? SAL_IN_B2 : SAL_IN_B1;
+    const uint32_t power = three_buttons ? SAL_IN_B1 : SAL_IN_B2;
     uint32_t in = 0;
     if (pad & SAL_PAD_RIGHT)
         in |= SAL_IN_RIGHT;
@@ -28,16 +56,18 @@ static uint32_t player(uint32_t pad, int rapid_a, int rapid_phase)
         in |= SAL_IN_DOWN;
     if (pad & SAL_PAD_UP)
         in |= SAL_IN_UP;
-    if ((pad & SAL_PAD_A) && (!rapid_a || rapid_phase))
-        in |= SAL_IN_B2;
+    if ((pad & SAL_PAD_Y) && (!rapid || rapid_phase))
+        in |= shoot;
     if (pad & SAL_PAD_B)
-        in |= SAL_IN_B1;
-    if (pad & (SAL_PAD_X | SAL_PAD_Y))
-        in |= SAL_IN_B3;
+        in |= power;
+    /* the third button: the missile, or shoot in the games without one */
+    if (pad & (SAL_PAD_A | SAL_PAD_X))
+        in |= three_buttons ? SAL_IN_B3 : shoot;
     return in;
 }
 
-uint32_t sal_pads_map(sal_pads_t *s, uint32_t p1, uint32_t p2, int rapid_a, int *settings, int *fps)
+uint32_t sal_pads_map(sal_pads_t *s, uint32_t p1, uint32_t p2, uint32_t g1, uint32_t g2, int rapid, int *settings,
+                      int *fps)
 {
     const uint32_t combo = SAL_PAD_SELECT | SAL_PAD_START;
     const uint32_t pushed = p1 & ~s->prev;
@@ -94,15 +124,18 @@ uint32_t sal_pads_map(sal_pads_t *s, uint32_t p1, uint32_t p2, int rapid_a, int 
     if (p1 & SAL_PAD_SELECT)
         return in; /* a modifier combination, not game input */
     if (p2 & SAL_PAD_SELECT)
-        p2 = 0; /* the same on the second controller */
+        p2 = g2 = 0; /* the same on the second controller */
 
     const int rapid_phase = (s->frame & 4) != 0;
     if ((p1 & SAL_PAD_START) && !(p1 & SAL_PAD_A))
         in |= SAL_IN_START1;
     if ((p2 & SAL_PAD_START) || (p1 & SAL_PAD_START2))
         in |= SAL_IN_START2;
-    /* while START is held, A toggles the frame rate rather than shoots */
-    in |= player((p1 & SAL_PAD_START) ? (p1 & ~(uint32_t)SAL_PAD_A) : p1, rapid_a, rapid_phase);
-    in |= SAL_IN_P2(player(p2, rapid_a, rapid_phase));
+    /* while START is held, A toggles the frame rate: the face buttons, which
+     * may play A on another role, do not play */
+    if (p1 & SAL_PAD_START)
+        g1 &= ~(uint32_t)(SAL_PAD_A | SAL_PAD_B | SAL_PAD_X | SAL_PAD_Y);
+    in |= player(g1, rapid, rapid_phase, s->three_buttons);
+    in |= SAL_IN_P2(player(g2, rapid, rapid_phase, s->three_buttons));
     return in;
 }
