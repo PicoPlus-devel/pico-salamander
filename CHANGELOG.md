@@ -1,6 +1,6 @@
 # pico-salamander
 
-An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP2350 boards with HDMI output.
+An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP2350 boards with HDMI output. Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
 
 # General Info
 
@@ -12,6 +12,12 @@ An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP23
 > An **RP2350** board with HSTX video output is required: the Adafruit Fruit Jam, a Pimoroni Pico Plus 2 or Raspberry Pi Pico 2, the Murmulator M2, the Adafruit Feather RP2350 with HSTX port, the Olimex RP2040-PICO-PC with a Pico 2, the Pico Computer 3 or the PCB for the Waveshare RP2350-PiZero. PSRAM is optional. The original RP2040 (Pico 1) is not supported.
 
 # Changelog
+
+## Next release
+
+- The game now runs on an Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) display instead of a monitor, with sound from the speaker or the headphone jack of the Fruit Jam. See [Fruit Jam Touch Deck](https://github.com/PicoPlus-devel/pico-salamander#fruit-jam-touch-deck) in the readme.
+- A USB controller that briefly stopped responding stayed unresponsive until it was plugged in again. It now recovers by itself.
+- **Button layout.** All versions of both games now use the same buttons: a NES controller shoots with B and takes the power-up with A. Before, Salamander and the US Lifeforce had shoot and power-up the other way round from Lifeforce (Japan) and from the readme, and rapid fire repeated the power-up there. Controllers with four face buttons follow the new *Button Layout* setting, as in pico-infonesPlus. NES, the default, shoots with the bottom button and takes the power-up with the right one. SNES shoots with Y, takes the power-up with B and uses A for the missile in Lifeforce (Japan), which has a third button. Rapid fire follows the shoot button and is now called *Rapid Fire on B*.
 
 ## v0.4.1
 
@@ -71,6 +77,7 @@ Wiring and assembly are the same as for the NES emulator; see the [pico-infonesP
 | Board | Binary |
 |:--|:--|
 | Adafruit Fruit Jam | [picoSalamander_AdafruitFruitJam_arm_piousb.uf2](https://github.com/PicoPlus-devel/pico-salamander/releases/latest/download/picoSalamander_AdafruitFruitJam_arm_piousb.uf2) |
+| Adafruit Fruit Jam with the Fruit Jam Touch Deck | [picoSalamander_AdafruitFruitJamTouchDeck_arm_piousb.uf2](https://github.com/PicoPlus-devel/pico-salamander/releases/latest/download/picoSalamander_AdafruitFruitJamTouchDeck_arm_piousb.uf2) |
 | Adafruit Feather RP2350 with TLV320DAC3100 | [picoSalamander_AdafruitFeatherRP2350_TLV320DAC3100_arm_piousb.uf2](https://github.com/PicoPlus-devel/pico-salamander/releases/latest/download/picoSalamander_AdafruitFeatherRP2350_TLV320DAC3100_arm_piousb.uf2) |
 
 ### Breadboard
