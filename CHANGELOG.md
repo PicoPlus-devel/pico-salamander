@@ -1,6 +1,6 @@
 # pico-salamander
 
-An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP2350 boards with HDMI output.
+An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP2350 boards with HDMI output. Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
 
 # General Info
 
