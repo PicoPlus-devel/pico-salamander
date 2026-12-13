@@ -13,7 +13,7 @@ An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP23
 
 # Changelog
 
-## Next release
+## v0.5
 
 - The game now runs on an Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) display instead of a monitor, with sound from the speaker or the headphone jack of the Fruit Jam. See [Fruit Jam Touch Deck](https://github.com/PicoPlus-devel/pico-salamander#fruit-jam-touch-deck) in the readme.
 - A USB controller that briefly stopped responding stayed unresponsive until it was plugged in again. It now recovers by itself.
