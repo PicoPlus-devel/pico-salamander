@@ -1,5 +1,7 @@
 # pico-salamander
 
+**v0.5** adds support for the Adafruit Fruit Jam Touch Deck, gives all versions of both games the same buttons with a new *Button Layout* setting, extends the volume setting to more boards, and lets USB controllers recover by themselves when they briefly stop responding.
+
 An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP2350 boards with HDMI output. Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
 
 # General Info
