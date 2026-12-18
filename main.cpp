@@ -84,8 +84,8 @@ FRENS_ATTRACT_DIRS("/roms/arcade/SALAMAND|/roms/arcade/LIFEFRCE");
 #define SAL_FRAME_STATS 0
 #endif
 
-// The set menu starts the set selected after this long without input.
-#define CHOOSER_TIMEOUT_FRAMES (10 * 60)
+// The carousel never starts a game by itself (0).
+#define CHOOSER_TIMEOUT_FRAMES 0
 
 // Output gains in Q8 (256 = unity). The board's mix peaks at about half of
 // full scale; the I2S DAC drives the amplifier or headphones directly and gets
