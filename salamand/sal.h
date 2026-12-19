@@ -196,8 +196,13 @@ int sal_variant_nearest(sal_set_id_t set, sal_files_t found);
 
 /* The mask of the set's files present in dir (and dir/<mameset>, and
  * dir/<variant set> for an unzipped merged set), from the zip directories and
- * the CRCs of loose files, without loading anything. */
+ * the names and sizes of loose files, without loading anything. A loose file
+ * with another name is read for its CRC. */
 sal_files_t sal_probe(sal_set_id_t set, const sal_io_t *io, const char *dir);
+
+/* The same, but with every loose file read for its CRC: whether the files are
+ * good, before the flash store is erased for them. */
+sal_files_t sal_verify(sal_set_id_t set, const sal_io_t *io, const char *dir);
 
 /* The ROM loader: loads the files in `want` from dir, each to dest(arg, i)
  * (i = its index in the set's files), which may return NULL to skip one.

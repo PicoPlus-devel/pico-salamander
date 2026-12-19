@@ -307,8 +307,8 @@ sal_files_t sal_store_copy(sal_set_id_t set, int v, const sal_io_t *io, const ch
     if (!sal_store_room() || temp_size < SAL_STORE_TEMP)
         return 0;
     const sal_files_t want = sal_variant_files(set, v);
-    /* first: is the set there at all */
-    const sal_files_t found = sal_probe(set, io, dir) & want;
+    /* first: is the set there at all, and undamaged (nothing is erased yet) */
+    const sal_files_t found = sal_verify(set, io, dir) & want;
     if (found != want)
         return found;
 
