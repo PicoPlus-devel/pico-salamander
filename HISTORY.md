@@ -1,0 +1,41 @@
+# History of changes
+
+## v0.4
+
+- **Game carousel.** With both games on the SD card, the menu at start-up now shows the title screen of each game, with its name next to it. When pico-bootLoader's attract mode starts the game, the carousel first moves to the one it picked (*Salamander* or *Lifeforce*).
+- Includes the changes of v0.3_bl below, which so far were only in pico-bootLoader's SD-card archive.
+
+## v0.3_bl
+
+This version is built for [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader) only, and is included in its SD-card archive. It has no release of its own: without pico-bootLoader, keep using v0.3.
+
+- **Attract mode.** pico-bootLoader's new attract mode can now start the game with a random one of the sets on the card (*Salamander* or *Lifeforce*). Press any button to play yourself.
+- Built with Pico SDK 2.3.1. This leaves a little more memory free, about 4.4 KB.
+
+## v0.3
+
+- The DIP switches can now be changed in the settings menu: coins per credit, lives, difficulty, demo sounds and more. The game's own test screens are there too, as *Service mode*. Saving a change restarts the game.
+- The DIP switch settings and the game chosen last are kept in `/SAVES/SALAMANDER` on the SD card. After the update, the menu that chooses the game starts on the first game once.
+- The game now runs on the [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3): HDMI, sound through HDMI or the audio jack, USB controllers, PSRAM, and NES or SNES controllers and a Wii Classic controller on the I/O header. The pin assignment may still change. See [Pico Computer 3](https://github.com/PicoPlus-devel/pico-infonesPlus#pico-computer-3) in the pico-infonesPlus readme. Thanks to javavi.
+- The game now runs on a PCB for the Waveshare RP2350-PiZero, designed by szuping: HDMI, sound through HDMI or the audio jack, a USB controller on the PIO-USB port, NES and SNES controller ports, and a socket for an ESP32 module that connects Bluetooth controllers through [BlueRetro](https://github.com/darthcloud/blueretro). The PCB design is not yet available. See [PCB with Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero) in the pico-infonesPlus readme. **Known issue:** on this board, some TVs and monitors lose the picture for a few seconds at a time during play; others show it without interruption. This is a limitation of the RP2350-PiZero at 384 MHz, the clock the game needs.
+- NES and SNES controllers on the controller ports are now read with the same timing as a real console, on all boards. Thanks to javavi.
+- Under pico-bootLoader, the settings menu entry that goes back to the bootloader is now called **Return to boot loader**.
+- Fixed: on boards with HSTX video, with *Display Mode* set to DVI, the picture could randomly drop out, and now and then a single line was shown shifted to the right for one frame.
+- Pico Computer 3 (updated 15 November 2026): the NES and SNES controllers on the I/O header moved to other pins. See [Pico Computer 3](https://github.com/PicoPlus-devel/pico-infonesPlus#pico-computer-3) in the pico-infonesPlus readme for the new pins, and download `picoSalamander_PicoComputer3_arm.uf2` again.
+
+## v0.2
+
+- Boards without PSRAM can now play, such as the Raspberry Pi Pico 2. The first time a game starts, it is copied into the flash memory of the board, which takes a few seconds. After that it also starts without the SD card.
+- New setting *Disable PSRAM*, for testing this on a board that has PSRAM. Saving a change restarts the board.
+
+## v0.1
+
+Initial release.
+
+- Salamander and Lifeforce with sound. With both ROM sets on the card, a menu at start-up chooses the game.
+- The game ROMs are not included. Copy MAME's `salamand.zip` to `/roms/arcade/SALAMAND` and `lifefrce.zip` to `/roms/arcade/LIFEFRCE` on the SD card, as they are or unzipped. The D, J and Tecfri versions of Salamander and the US and Japanese versions of Lifeforce all play. Missing files are named on screen.
+- Two players can play at the same time, the second on a second controller.
+- The board runs at 384 MHz.
+- With a USB keyboard, Enter selects and Esc goes back in the menus.
+- Can be started from pico-bootLoader, where it appears in the Arcade category.
+- The release includes updateAll.exe, which installs the ROM sets on the SD card from a Windows computer. The readme explains how to use it.
