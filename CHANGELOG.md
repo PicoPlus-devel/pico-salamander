@@ -23,6 +23,7 @@ An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP23
 - **Splash screen.** A new splash screen, with a short 8-bit tune and a small firework. *Startup tune* in the settings menu turns it off.
 - **Button clicks.** With *Button clicks* in the settings menu, a short click is heard when a button is pressed in the menu. It is off by default.
 - **Loading.** While a game is read from the SD card, its title and a progress bar are shown; until now the game list stood still. The screens shown while a game is copied into flash have a new look.
+- **Sprites.** Objects that overlap are now drawn in the right order: an explosion, for example, is no longer hidden behind the object that explodes. Reported and fixed by Jose (SolverTwins).
 
 See [Graphical menu](https://github.com/PicoPlus-devel/pico-salamander#graphical-menu).
 
