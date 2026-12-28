@@ -1,6 +1,6 @@
 # pico-salamander
 
-**v0.5.1** adds support for the PicoPocket and PicoPocket Royale handhelds.
+**v0.6** adds a graphical menu, with a new look for the game list, settings that open over the running game, three color themes and a splash screen with a tune.
 
 An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP2350 boards with HDMI output. Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck and the PicoPocket handhelds.
 
@@ -15,18 +15,20 @@ An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP23
 
 # Changelog
 
+## v0.6
+
+- **Game list.** The list of games has a new look, with larger titles, a frame around the selected game and the number of games. A or Start starts a game, and Select now opens the settings, as in the other emulators. During a game, Select+Start still opens them. The screen shows the buttons with the names on your controller, such as O on a DualShock 4.
+- **Settings.** The settings open in a panel, and the game stays visible behind it. The DIP switches of the game have a group of their own. The controller test and USB drive mode have a new look as well, and *System info* shows the version, the board and the free space.
+- **Themes.** Choose Dark, Light or NES grey with *Theme* in the settings menu.
+- **Splash screen.** A new splash screen, with a short 8-bit tune and a small firework. *Startup tune* in the settings menu turns it off.
+- **Button clicks.** With *Button clicks* in the settings menu, a short click is heard when a button is pressed in the menu. It is off by default.
+- **Loading.** The screens shown while a game is copied into flash have a new look.
+
+See [Graphical menu](https://github.com/PicoPlus-devel/pico-salamander#graphical-menu).
+
 ## v0.5.1
 
 - **PicoPocket and PicoPocket Royale.** The games now run on these handhelds with a Raspberry Pi Pico 2, with their own display, buttons and speaker, standalone or started from pico-bootLoader. A game is copied into the handheld's flash the first time it starts. As on a NES controller, the separate missile button of Lifeforce (Japan) is not available. See [PicoPocket and PicoPocket Royale](https://github.com/PicoPlus-devel/pico-salamander#picopocket-and-picopocket-royale) in the readme.
-
-## v0.5
-
-- **Faster startup.** Unzipped ROM files on the SD card, as updateAll installs them, are no longer read in full at startup, so the list of games appears sooner.
-- The game now runs on an Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) display instead of a monitor, with sound from the speaker or the headphone jack of the Fruit Jam. See [Fruit Jam Touch Deck](https://github.com/PicoPlus-devel/pico-salamander#fruit-jam-touch-deck) in the readme.
-- A USB controller that briefly stopped responding stayed unresponsive until it was plugged in again. It now recovers by itself.
-- **Button layout.** All versions of both games now use the same buttons: a NES controller shoots with B and takes the power-up with A. Before, Salamander and the US Lifeforce had shoot and power-up the other way round from Lifeforce (Japan) and from the readme, and rapid fire repeated the power-up there. Controllers with four face buttons follow the new *Button Layout* setting, as in pico-infonesPlus. NES, the default, shoots with the bottom button and takes the power-up with the right one. SNES shoots with Y, takes the power-up with B and uses A for the missile in Lifeforce (Japan), which has a third button. Rapid fire follows the shoot button and is now called *Rapid Fire on B*.
-- **Volume.** *Fruit Jam Volume Control* in the settings menu is now called *Volume* and also sets the level of the Feather RP2350 with the TLV320DAC3100 and the audio jack of the Olimex RP2040-PICO-PC. A short tune plays while it is selected, so you can hear the level.
-- **Game list.** The game played last no longer starts by itself after ten seconds: the list waits until you choose a game.
 
 ## previous changes
 
