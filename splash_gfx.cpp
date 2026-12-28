@@ -19,6 +19,7 @@ void splashPage(MenuGfx::Splash &page)
         {nullptr, "@adafruit"},
     };
     page.picture = &splashPicture;
+    page.clip = &splashPictureClip;
     page.title = "Salamander";
     page.subtitle = "Salamander and Lifeforce";
     page.credits = credits;
