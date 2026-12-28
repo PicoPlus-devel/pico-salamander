@@ -489,6 +489,34 @@ static void ffFree(void *ctx, void *p)
 
 static const sal_io_t romIo = {nullptr, ffListDir, ffOpen, ffSize, ffReadAt, ffClose, ffAlloc, ffFree};
 
+// The screen while a set loads from the SD card: its title, its version and a
+// bar. It returns the romIo of that load, which fills the bar file by file.
+struct Loading
+{
+    uint32_t done, total;
+};
+
+static void ffLoaded(void *ctx, uint32_t size)
+{
+    Loading *l = (Loading *)ctx;
+    l->done += size;
+    ArcadeUi::loadingBar(l->done, l->total);
+}
+
+static sal_io_t drawLoadingScreen(int set, int v, Loading &l)
+{
+    const sal_files_t files = sal_variant_files((sal_set_id_t)set, v);
+    l = {0, 0};
+    for (int i = 0; i < sal_sets[set].nfiles; i++)
+        if (files & ((sal_files_t)1 << i))
+            l.total += sal_sets[set].files[i].size;
+    ArcadeUi::loading(sal_sets[set].title, sal_sets[set].variant_name[v]);
+    sal_io_t io = romIo;
+    io.ctx = &l;
+    io.loaded = ffLoaded;
+    return io;
+}
+
 // ---------------------------------------------------------------------------
 // Memory: the arena (SRAM) and PSRAM
 // ---------------------------------------------------------------------------
@@ -865,7 +893,9 @@ static void startSet(int set)
     if (psram)
     {
         freePsramParts();
-        const sal_files_t got = sal_load((sal_set_id_t)set, v, &romIo, dir, psramAlloc, psramFree, parts);
+        Loading progress;
+        const sal_io_t io = drawLoadingScreen(set, v, progress);
+        const sal_files_t got = sal_load((sal_set_id_t)set, v, &io, dir, psramAlloc, psramFree, parts);
         if (got != sal_variant_files((sal_set_id_t)set, v))
         {
             for (int p = 0; p < SAL_P_COUNT; p++)
