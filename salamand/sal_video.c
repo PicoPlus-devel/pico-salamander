@@ -18,9 +18,12 @@
  *
  * Sprites: 256 of 8 words (priority, size and flip X, zoom, code, colour and
  * flip Y, X, Y) in 8 sizes from 8x8 to 64x64, zoomed by a 10-bit factor
- * (0x80 = unzoomed), drawn from priority 255 down to 0 and within a priority
- * from the last to the first, so the first wins; pen 0 is transparent, and a
- * sprite pixel is hidden where a sprite-hiding character pixel was drawn.
+ * (0x80 = unzoomed). In front is priority 255, then down to 0, and within a
+ * priority the last one: MAME draws them in that order and never over a pixel
+ * a sprite has taken. Here they are drawn back to front, the other way round,
+ * which gives the same picture without a mark per pixel. Pen 0 is transparent,
+ * and a sprite pixel is hidden where a sprite-hiding character pixel was
+ * drawn.
  *
  * Colours: 2048 words of xBGR555 through the board's resistor ladders, in
  * the canvas's format. Flip screen (a cocktail cabinet) is not drawn.
@@ -153,7 +156,7 @@ typedef struct
 } sprite_t;
 
 static sprite_t sprites[256];
-static uint8_t order[256]; /* the sprites in the order they are drawn */
+static uint8_t order[256]; /* the sprites, front to back */
 static int nsprites;
 
 static void SAL_HOT(prepare_sprites)(void)
@@ -212,7 +215,7 @@ static void SAL_HOT(prepare_sprites)(void)
         count[prio[nsprites]]++;
         nsprites++;
     }
-    /* drawn from priority 255 down, and within a priority from the last in
+    /* front to back: priority 255 down, and within a priority from the last in
      * RAM to the first: a counting sort, filled from the back */
     int pos = 0;
     int start[256];
@@ -499,7 +502,8 @@ void SAL_HOT(sal_render_rows)(uint16_t *fb, int stride, int y0, int y1)
         draw_row(fb + (y - y0) * stride, y);
     SAL_PROF_ADD(5, t0);
     SAL_PROF_START(t1);
-    for (int k = 0; k < nsprites && (sal_video_mask & 2); k++)
+    /* back to front, so that the one in front stays */
+    for (int k = nsprites - 1; k >= 0 && (sal_video_mask & 2); k--)
     {
         const sprite_t *s = &sprites[order[k]];
         if (s->sy >= y1 || s->sy + s->dsth <= y0)

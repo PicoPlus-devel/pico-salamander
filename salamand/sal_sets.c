@@ -91,7 +91,7 @@ static const sal_romfile_t files_lifefrce[] = {
     {"587-c01.10a", 0x09fe0632, 0x20000, SAL_R_PCM, 1, 0x00000, 0},
 };
 
-#define DIP_HELP(text) text ". Saving restarts game"
+#define DIP_HELP(text) text ". Restarts the game"
 #define DIP(label, text, port, mask, names, values) {label, DIP_HELP(text), port, mask, N(values), names, values}
 
 static const char *const coin_names[] = {

@@ -8,7 +8,8 @@
  * display, audio and controller drivers and to the settings menu.
  *
  * Like the other arcade games of this family there is no ROM browser:
- *   - menu() is never called; only the settings menu (SELECT + START) is used.
+ *   - menu() is never called; only the settings menu is used (SELECT + START, or SELECT alone
+ *     outside a game).
  *   - each set is read from its own folder: /roms/arcade/SALAMAND (MAME's
  *     salamand.zip, merged, or a split clone zip; version D, J and the Tecfri
  *     licence all play) and /roms/arcade/LIFEFRCE (lifefrce.zip; the US and
@@ -44,6 +45,7 @@ FRENS_ATTRACT_DIRS("/roms/arcade/SALAMAND|/roms/arcade/LIFEFRCE");
 #include "FrensFonts.h"
 #include "carousel.h"
 #include "carousel_art.h"
+#include "arcade_ui.h"
 #include "gamepad.h"
 #include "gpio_gamepad.h"
 #include "pwm_audio.h"
@@ -162,13 +164,13 @@ static sal_pads_t pads;
 // C++ designated initializers may not skip members, so every entry up to the
 // last one used is listed.
 //
-// Two tables: with both sets on the card "Quit game" returns to the set menu;
-// with one there is nothing to quit to.
+// Three tables: in a game, with both sets on the card "Quit game" returns to
+// the set menu, with one there is nothing to quit to; and outside a game.
 // ---------------------------------------------------------------------------
-#define SAL_VISIBILITY(canQuit)                                                         \
+#define SAL_VISIBILITY(canQuit, runs)                                                   \
     {                                                                                   \
         [MOPT_EXIT_GAME] = (canQuit) ? 1 : -1, /* back to the set menu */               \
-        [MOPT_RESET_GAME] = 1,                                                          \
+        [MOPT_RESET_GAME] = (runs) ? 1 : -1,                                            \
         [MOPT_REBOOT_TO_LOADER] = BOOTLOADER_BUILD, /* the bootloader's picker */       \
         [MOPT_SAVE_RESTORE_STATE] = -1,             /* no save states */                \
         [MOPT_SCREENMODE] = 1,                                                          \
@@ -179,8 +181,8 @@ static sal_pads_t pads;
         [MOPT_FRAMESKIP] = 0,                                                           \
         [MOPT_DISPLAY_MODE] = ENABLEDVI,                                                \
         [MOPT_EXTERNAL_AUDIO] = EXT_AUDIO_IS_ENABLED,                                   \
-        [MOPT_FONT_COLOR] = 0,                                                          \
-        [MOPT_FONT_BACK_COLOR] = 0,                                                     \
+        [MOPT_FONT_COLOR] = 1,                                                          \
+        [MOPT_FONT_BACK_COLOR] = 1,                                                     \
         [MOPT_FRUITJAM_VUMETER] = ENABLE_VU_METER,                                      \
         [MOPT_VOLUME_CONTROL] = FRENS_VOLUME_CONTROL,                                   \
         [MOPT_DMG_PALETTE] = 0,            /* Game Boy */                               \
@@ -206,10 +208,16 @@ static sal_pads_t pads;
         [MOPT_BUTTON_LAYOUT] = 1, /* NES or SNES: pads with four face buttons */        \
         [MOPT_TATE_MODE] = 0,     /* the game is horizontal */                          \
         [MOPT_DISABLE_PSRAM] = 2, /* in-game: the only menu there is */                 \
+        [MOPT_DATE_TIME] = 0,     /* ROM browser only */                                \
+        [MOPT_TEAR_FREE] = 0,                                                           \
+        [MOPT_REBOOT] = 0,        /* shown regardless */                                \
+        [MOPT_BOX_ART] = !(runs), /* pictures in the list of games */                   \
+        [MOPT_MENU_TUNE] = 1,     /* no ROM browser that offers it */                   \
     }
 
-int8_t g_settings_visibility_sal_quit[MOPT_COUNT] = SAL_VISIBILITY(1);
-int8_t g_settings_visibility_sal[MOPT_COUNT] = SAL_VISIBILITY(0);
+static const int8_t visibilityQuit[MOPT_COUNT] = SAL_VISIBILITY(1, 1);
+static const int8_t visibilityOnly[MOPT_COUNT] = SAL_VISIBILITY(0, 1);
+static const int8_t visibilityList[MOPT_COUNT] = SAL_VISIBILITY(0, 0);
 
 // The 8:7 modes stretch NES pixels; Salamander's are square-ish, so only the
 // 1:1 modes are offered.
@@ -234,22 +242,11 @@ static inline uint16_t rgb(uint8_t r, uint8_t g, uint8_t b)
 }
 
 // ---------------------------------------------------------------------------
-// Text on the framebuffer, for the set menu, the error screens and the FPS
-// overlay. pico_shared's putText() only works inside its own menus, but the
-// 8x8 font is exported.
+// Text on the framebuffer, for the FPS overlay; the pages and the game list
+// are pico_shared's (arcade_ui.h, carousel.h), in the graphical menu's look.
 // ---------------------------------------------------------------------------
-static void screenClear(uint16_t bg)
-{
-    for (int y = 0; y < SCREENHEIGHT; y++)
-    {
-        uint16_t *dst = fbLine(y);
-        for (int x = 0; x < SCREENWIDTH; x++)
-            dst[x] = bg;
-    }
-}
-
 // col/row in 8x8 cells of the canvas (40x30); col < 0 centres the text.
-static void screenText(int col, int row, const char *s, uint16_t fg, uint16_t bg)
+static void overlayText(int col, int row, const char *s, uint16_t fg, uint16_t bg)
 {
     const int cols = SCREENWIDTH / FONT_CHAR_WIDTH;
     const int len = (int)strlen(s);
@@ -271,10 +268,7 @@ static void screenText(int col, int row, const char *s, uint16_t fg, uint16_t bg
     }
 }
 
-#define SCR_BG rgb(0, 0, 0)
-#define SCR_FG rgb(200, 200, 200)
-#define SCR_HI rgb(255, 64, 64)
-#define SCR_FILE rgb(255, 255, 255)
+#define PROGRAM "picoSalamander"
 
 static void setDir(int set, char *buf, size_t n)
 {
@@ -282,27 +276,27 @@ static void setDir(int set, char *buf, size_t n)
 }
 
 // No SD card, or no complete ROM set: the folders, and what is missing.
+static const char NO_SETS_MORE[] = ", with USB drive mode";
 static void drawNoSetsScreen()
 {
     char buf[48];
-    int row = 1;
+    int row = 3;
 
-    screenClear(SCR_BG);
-    screenText(-1, row++, "picoSalamander", SCR_HI, SCR_BG);
-    row++;
+    ArcadeUi::page(PROGRAM);
+    ArcadeUi::settingsLine(NO_SETS_MORE);
     if (!sdOk)
     {
-        screenText(1, row++, "No SD card found.", SCR_HI, SCR_BG);
+        ArcadeUi::text(1, row++, "No SD card found.", MenuGfx::WARN);
     }
     else
     {
-        screenText(1, row++, "No complete ROM set found.", SCR_HI, SCR_BG);
+        ArcadeUi::text(1, row++, "No complete ROM set found.", MenuGfx::WARN);
         row++;
-        screenText(1, row++, "Copy MAME's salamand.zip to", SCR_FG, SCR_BG);
-        screenText(3, row++, ROMROOT "/SALAMAND", SCR_FILE, SCR_BG);
-        screenText(1, row++, "or lifefrce.zip to", SCR_FG, SCR_BG);
-        screenText(3, row++, ROMROOT "/LIFEFRCE", SCR_FILE, SCR_BG);
-        screenText(1, row++, "as a zip or unzipped.", SCR_FG, SCR_BG);
+        ArcadeUi::text(1, row++, "Copy MAME's salamand.zip to", MenuGfx::TEXT);
+        ArcadeUi::text(3, row++, ROMROOT "/SALAMAND", MenuGfx::FOLDER);
+        ArcadeUi::text(1, row++, "or lifefrce.zip to", MenuGfx::TEXT);
+        ArcadeUi::text(3, row++, ROMROOT "/LIFEFRCE", MenuGfx::FOLDER);
+        ArcadeUi::text(1, row++, "as a zip or unzipped.", MenuGfx::TEXT);
         for (int s = 0; s < SAL_SET_COUNT && row < 24; s++)
         {
             if (!probed[s])
@@ -313,7 +307,7 @@ static void drawNoSetsScreen()
             const sal_files_t missing = sal_variant_files((sal_set_id_t)s, v) & ~probed[s];
             row++;
             snprintf(buf, sizeof(buf), "%s lacks:", si->folder);
-            screenText(1, row++, buf, SCR_FG, SCR_BG);
+            ArcadeUi::text(1, row++, buf, MenuGfx::TEXT);
             int shown = 0, n = 0;
             for (int i = 0; i < si->nfiles; i++)
             {
@@ -323,42 +317,33 @@ static void drawNoSetsScreen()
                 if (shown < 6 && row < 25)
                 {
                     snprintf(buf, sizeof(buf), "  %s", si->files[i].name);
-                    screenText(1, row++, buf, SCR_FILE, SCR_BG);
+                    ArcadeUi::text(1, row++, buf, MenuGfx::FOLDER);
                     shown++;
                 }
             }
             if (n > shown && row < 25)
             {
                 snprintf(buf, sizeof(buf), "  ...and %d more", n - shown);
-                screenText(1, row++, buf, SCR_FG, SCR_BG);
+                ArcadeUi::text(1, row++, buf, MenuGfx::TEXT);
             }
         }
     }
-    screenText(1, 26, "SELECT+START opens settings, which", SCR_HI, SCR_BG);
-    screenText(1, 27, "can enter USB drive mode.", SCR_HI, SCR_BG);
 }
 
 // A set whose files looked complete could not be started.
 static void drawFailedScreen(int set, const char *why)
 {
-    char buf[48];
-    screenClear(SCR_BG);
-    snprintf(buf, sizeof(buf), "%s", sal_sets[set].folder);
-    screenText(1, 2, buf, SCR_HI, SCR_BG);
-    screenText(1, 4, "could not be started:", SCR_FG, SCR_BG);
-    screenText(1, 6, why, SCR_FILE, SCR_BG);
-    screenText(1, 27, "Press START to continue.", SCR_HI, SCR_BG);
+    ArcadeUi::failed(PROGRAM, sal_sets[set].title, why);
 }
 
 // A set is about to be copied into flash: the board restarts for it.
 static void drawCopyScreen(int set)
 {
-    screenClear(SCR_BG);
-    screenText(1, 9, sal_sets[set].title, SCR_HI, SCR_BG);
-    screenText(1, 11, "runs from flash. Its ROM set is", SCR_FG, SCR_BG);
-    screenText(1, 12, "copied there once: the board", SCR_FG, SCR_BG);
-    screenText(1, 13, "restarts and copies it, which", SCR_FG, SCR_BG);
-    screenText(1, 14, "takes less than a minute.", SCR_FG, SCR_BG);
+    ArcadeUi::page(PROGRAM);
+    ArcadeUi::text(1, 9, sal_sets[set].title, MenuGfx::ACCENT);
+    ArcadeUi::text(1, 11, "runs from flash. Its ROM set is copied", MenuGfx::TEXT);
+    ArcadeUi::text(1, 12, "there once: the board restarts and", MenuGfx::TEXT);
+    ArcadeUi::text(1, 13, "copies it, in less than a minute.", MenuGfx::TEXT);
 }
 
 // ---------------------------------------------------------------------------
@@ -503,6 +488,34 @@ static void ffFree(void *ctx, void *p)
 }
 
 static const sal_io_t romIo = {nullptr, ffListDir, ffOpen, ffSize, ffReadAt, ffClose, ffAlloc, ffFree};
+
+// The screen while a set loads from the SD card: its title, its version and a
+// bar. It returns the romIo of that load, which fills the bar file by file.
+struct Loading
+{
+    uint32_t done, total;
+};
+
+static void ffLoaded(void *ctx, uint32_t size)
+{
+    Loading *l = (Loading *)ctx;
+    l->done += size;
+    ArcadeUi::loadingBar(l->done, l->total);
+}
+
+static sal_io_t drawLoadingScreen(int set, int v, Loading &l)
+{
+    const sal_files_t files = sal_variant_files((sal_set_id_t)set, v);
+    l = {0, 0};
+    for (int i = 0; i < sal_sets[set].nfiles; i++)
+        if (files & ((sal_files_t)1 << i))
+            l.total += sal_sets[set].files[i].size;
+    ArcadeUi::loading(sal_sets[set].title, sal_sets[set].variant_name[v]);
+    sal_io_t io = romIo;
+    io.ctx = &l;
+    io.loaded = ffLoaded;
+    return io;
+}
 
 // ---------------------------------------------------------------------------
 // Memory: the arena (SRAM) and PSRAM
@@ -693,7 +706,7 @@ static void probeSets()
 // The DIP switches: rows of the settings menu while a set runs
 // (menuSetEmulatorOptions in menu.h), kept in a file per set,
 // GAMESAVEDIR/SALAMANDER/<folder>.DIP, with a line per variant,
-// "salamandj=ff 42 e0": DSW0, DSW1 and IN0, in hex. Saving a change restarts
+// "salamandj=ff 42 e0": DSW0, DSW1 and IN0, in hex. A change restarts
 // the game, which then sees the switches from its start.
 // ---------------------------------------------------------------------------
 static void dipPath(char *buf, size_t n, int set)
@@ -880,7 +893,9 @@ static void startSet(int set)
     if (psram)
     {
         freePsramParts();
-        const sal_files_t got = sal_load((sal_set_id_t)set, v, &romIo, dir, psramAlloc, psramFree, parts);
+        Loading progress;
+        const sal_io_t io = drawLoadingScreen(set, v, progress);
+        const sal_files_t got = sal_load((sal_set_id_t)set, v, &io, dir, psramAlloc, psramFree, parts);
         if (got != sal_variant_files((sal_set_id_t)set, v))
         {
             for (int p = 0; p < SAL_P_COUNT; p++)
@@ -935,6 +950,8 @@ static void startSet(int set)
     state = State::Game;
 }
 
+static bool fromSplash = false; // the splash screen is still shown
+
 static void enterChooser()
 {
     running = -1;
@@ -945,8 +962,10 @@ static void enterChooser()
             if (available[s] >= 0)
                 sel = s;
     sal_pads_reset(&pads);
-    screenClear(SCR_BG);
     carouselBegin(carousel, sel);
+    if (fromSplash)
+        carouselReveal();
+    fromSplash = false;
     state = State::Chooser;
 }
 
@@ -1393,7 +1412,7 @@ static void __noinline __not_in_flash_func(presentFrame)()
     if (showFps)
     {
         char s[3] = {(char)('0' + (fps / 10) % 10), (char)('0' + fps % 10), 0};
-        screenText(1, 1, s, rgb(255, 255, 255), rgb(0, 0, 0)); // in the left border
+        overlayText(1, 1, s, rgb(255, 255, 255), rgb(0, 0, 0)); // in the left border
 
         // Below it, "R" and the HSTX auto-resyncs since boot, so a display
         // glitch shows, as in the other emulators. It must stay in the border:
@@ -1414,7 +1433,7 @@ static void __noinline __not_in_flash_func(presentFrame)()
             r[len++] = (char)('0' + (n / 10) % 10);
         r[len++] = (char)('0' + n % 10);
         r[len] = 0;
-        screenText(len > 3 ? 0 : 1, 2, r, rgb(255, 255, 255), rgb(0, 0, 0));
+        overlayText(len > 3 ? 0 : 1, 2, r, rgb(255, 255, 255), rgb(0, 0, 0));
 #endif
     }
     lastDrawUs = (uint32_t)(Frens::time_us() - t0);
@@ -1621,7 +1640,9 @@ static void processPerFrame()
     const uint32_t in = sal_pads_map(&pads, p1, p2, g1, g2, settings.flags.rapidFireOnB, &settingsCombo, &fpsToggle);
     if (fpsToggle)
         settings.flags.displayFrameRate = !settings.flags.displayFrameRate;
-    if (settingsCombo)
+    // Outside a game SELECT pressed and let go alone, a coin in a game, opens
+    // the settings menu too: as in the other emulators' lists
+    if (settingsCombo || (state != State::Game && (in & (SAL_IN_COIN1 | SAL_IN_COIN2))))
         showSettings = true;
 
     if (showSettings)
@@ -1629,8 +1650,9 @@ static void processPerFrame()
         showSettings = false;
         waitSound(); // core1 idle: Reset Game resets the sound board from here
         audioPending = false;
-        g_settings_visibility =
-            (state == State::Game && navailable > 1) ? g_settings_visibility_sal_quit : g_settings_visibility_sal;
+        g_settings_visibility = state != State::Game ? visibilityList
+                                : navailable > 1     ? visibilityQuit
+                                                     : visibilityOnly;
         int rval = showSettingsMenu(true);
 
         // menu.cpp saves only down the SAVE path; `settings` only ever holds
@@ -1723,12 +1745,15 @@ static void processPerFrame()
             enterSets();
             bordersValid = false;
         }
+        else
+            ArcadeUi::settingsLine();
         break;
     case State::NoSets:
 #if FRENS_ATTRACT_APP
         if (Frens::attractActive())
             Frens::attractNext(); // nothing to show
 #endif
+        ArcadeUi::settingsLine(NO_SETS_MORE);
         break;
     }
 
@@ -1788,7 +1813,7 @@ int main()
     // All arcade games share /settings_ARC.dat and with it currentDir. Keep it
     // at /roms/arcade, which every arcade game creates.
     strcpy(settings.currentDir, ROMROOT);
-    g_settings_visibility = g_settings_visibility_sal;
+    g_settings_visibility = visibilityList;
     g_available_screen_modes = g_available_screen_modes_sal;
     if (!g_available_screen_modes[static_cast<int>(settings.screenMode)])
         settings.screenMode = ScreenMode::NOSCANLINE_1_1;
@@ -1807,6 +1832,8 @@ int main()
     printf("Sound board on core1\n");
 
     openFlashStore(); // without a card initAll() did not; the sets in it still play
+    if (copiedSet < 0)
+        fromSplash = ArcadeUi::splash(); // it stays while the sets are looked for
     probeSets();
     if (copiedSet >= 0 && available[copiedSet] >= 0)
         startSet(copiedSet); // just copied into flash: started straight away
