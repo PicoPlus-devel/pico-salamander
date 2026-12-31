@@ -1,5 +1,6 @@
 /*
- * Salamander (Konami, 1986) and Lifeforce, the emulated board, for the Frens
+ * Salamander (Konami, 1986), Lifeforce and the other games of the boards they
+ * come from (Nemesis, Gradius, TwinBee, Galactic Warriors, Black Panther), for the Frens
  * family of RP2350 emulators.
  *
  * Plain C with no Pico dependencies: the same sources build for the board and
@@ -46,8 +47,26 @@ typedef enum
 {
     SAL_SET_SALAMAND = 0,
     SAL_SET_LIFEFRCE,
+    /* the earlier boards of the family, and one later (sal_board_t) */
+    SAL_SET_NEMESIS,
+    SAL_SET_GRADIUS,
+    SAL_SET_TWINBEE,
+    SAL_SET_GWARRIOR,
+    SAL_SET_BLKPNTHR,
     SAL_SET_COUNT
 } sal_set_id_t;
+
+/* The boards: the same video and main CPU, with other memory maps,
+ * interrupts and sound. */
+typedef enum
+{
+    SAL_BOARD_GX587 = 0, /* Salamander, Lifeforce */
+    SAL_BOARD_GX456,     /* Nemesis: ROM, two AY-3-8910 and a K005289 */
+    SAL_BOARD_GX400,     /* the ROM version of the Bubble System: the program
+                            runs from RAM, the sound CPU shares 16 KB of RAM
+                            with the main CPU, and a VLM5030 more */
+    SAL_BOARD_GX604      /* Black Panther: a GX587 with no speech */
+} sal_board_t;
 
 /* Pixel format of the canvas: RGB555 on HSTX, RGB444 on PicoDVI, RGB565 on
  * the host. */
@@ -78,6 +97,17 @@ typedef enum
 #define SAL_IN_COIN1 0x40000u
 #define SAL_IN_COIN2 0x80000u
 #define SAL_IN_SERVICE 0x100000u
+
+/* What the pad's buttons play (sal_input.h), by set */
+enum
+{
+    SAL_BUTTONS_TWO = 0,   /* shoot, power-up */
+    SAL_BUTTONS_LIFEFRCEJ, /* power-up, shoot, missile */
+    SAL_BUTTONS_GRADIUS,   /* power-up, missile, shoot (Nemesis as well): the
+                              pad's shoot fires the missiles too, as a pad may
+                              have two buttons only */
+    SAL_BUTTONS_THREE      /* Galactic Warriors: attack, weapon, choose a weapon */
+};
 
 /* --- File access, implemented by the board (FatFs) and the host (stdio) --- */
 
@@ -110,7 +140,7 @@ typedef enum
     SAL_R_MAIN = 0, /* the 68000's ROM, 512 KB, as the CPU sees it */
     SAL_R_SOUND,    /* the Z80's ROM, 32 KB */
     SAL_R_VLM,      /* the speech ROM, 16 KB */
-    SAL_R_PCM,      /* the K007232's samples, 128 KB */
+    SAL_R_PCM,      /* the K007232's samples, 128 KB; the K005289's two waveform PROMs */
     SAL_R_COUNT
 } sal_region_t;
 
@@ -162,6 +192,11 @@ typedef struct
     const char *variant_set[SAL_MAX_VARIANTS];
     const char *variant_name[SAL_MAX_VARIANTS];
     uint8_t nvariants;
+    uint8_t board;    /* sal_board_t */
+    uint8_t workram;  /* GX400: the 16 KB of work RAM of the GX456 add-on */
+    uint8_t vertical; /* the monitor on its side: MAME's ROT90 */
+    uint8_t buttons;  /* sal_input.h's button roles, SAL_BUTTONS_* */
+    uint8_t dsw2;     /* the default of SAL_DIP_IN0 */
     const sal_romfile_t *files;
     uint8_t nfiles;
     /* MAME's defaults of the DIP switches, per variant */
@@ -238,14 +273,24 @@ sal_files_t sal_load(sal_set_id_t set, int v, const sal_io_t *io, const char *di
 /* Once, before anything else. */
 void sal_init(sal_fmt_t fmt, int samplerate);
 
-/* Memory the core keeps for good in SRAM: the pages of the program ROM read
- * most (16 KB). NULL when it cannot be had: they are then read where they
- * are. */
-typedef void *(*sal_alloc_fn)(uint32_t size);
+/* Memory the core keeps while a set runs, until sal_stop() or the next
+ * sal_start(). It asks for what is used most first. */
+typedef enum
+{
+    SAL_MEM_SRAM, /* the sound board and its tables: SRAM, needed */
+    SAL_MEM_RAM,  /* RAM the GX400 board has over the others, up to 68 KB:
+                     needed, but it may be slower (PSRAM) */
+    SAL_MEM_SPARE /* copies of the program ROM's busiest pages: only when there
+                     is SRAM to spare, or NULL */
+} sal_mem_t;
+typedef void *(*sal_alloc_fn)(uint32_t size, sal_mem_t kind);
 
 /* Starts the machine on the parts (which must stay where they are). Returns
- * 0 when the set is not valid. */
-int sal_start(sal_set_id_t set, int variant, const uint8_t *const *parts, sal_alloc_fn fast);
+ * 0 when the set is not valid, or when `alloc` could not give what is needed. */
+int sal_start(sal_set_id_t set, int variant, const uint8_t *const *parts, sal_alloc_fn alloc);
+
+/* No set runs any more: the parts and the memory from `alloc` may be freed. */
+void sal_stop(void);
 
 /* The running set, or -1. */
 int sal_running(void);
@@ -299,6 +344,10 @@ void sal_sound_reset(void);
 /* Once per frame, before its bands: the sprite list and the colours. */
 void sal_render_begin(void);
 
+/* The running set is for a monitor on its side: its picture, drawn as the
+ * others, is to be turned a quarter clockwise. */
+int sal_vertical(void);
+
 /* Draws rows y0..y1-1 of the picture; `fb` is the canvas pixel of the
  * picture's (0, y0), `stride` the canvas width in pixels. */
 void sal_render_rows(uint16_t *fb, int stride, int y0, int y1);
@@ -315,9 +364,6 @@ typedef struct
 } sal_stats_t;
 
 const sal_stats_t *sal_stats(void);
-
-/* The core's SRAM use: the bytes from `fast` at the last sal_start. */
-uint32_t sal_fast_bytes(void);
 
 #ifdef __cplusplus
 }

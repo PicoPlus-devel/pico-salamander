@@ -47,6 +47,17 @@ typedef struct
     uint16_t scroll[0x1000] __attribute__((aligned(4)));   /* 190000-191fff */
     uint8_t palette[0x1000] __attribute__((aligned(4)));   /* 090000-091fff, the low byte of each word */
 
+    /* the maps of layer 0 and 1, set for the board by sal_start: the
+     * characters, their colours, X scroll per line, Y scroll per column */
+    const uint16_t *lvideo[2], *lcolor[2], *lxscroll[2], *lyscroll[2];
+
+    uint8_t board; /* sal_board_t */
+    uint8_t vertical;
+    uint8_t irq2_on, irq4_on;
+    uint8_t irq_lines; /* bit n: the 68000's interrupt n is asserted */
+    uint32_t frame;
+    uint8_t *shared; /* GX400: the sound CPU's 4000-7fff, seen by both CPUs */
+
     uint8_t irq1_on, flipx, flipy; /* the interrupt latch (0a0001) */
     uint8_t outlatch;              /* 0a0000: bit 3 the sound CPU's interrupt */
     uint8_t dsw0, dsw1;
@@ -59,7 +70,6 @@ typedef struct
     int nevents;
 
     sal_stats_t stats;
-    uint32_t fast_bytes;
 } sal_t;
 
 extern sal_t m;
@@ -72,7 +82,19 @@ void sal_video_init(void);
 void sal_video_reset(void);
 
 /* sal_sound.c */
+int sal_sound_memory(sal_alloc_fn alloc);
 void sal_sound_start(void);
+
+/* sal_sound_gx.c: the sound board of the GX456 and GX400 boards, behind
+ * sal_sound.c's functions */
+int sal_gx_sound_memory(sal_alloc_fn alloc);
+void sal_gx_sound_start(void);
+void sal_gx_sound_reset(void);
+void sal_gx_sound_frame(const sal_event_t *events, int nevents, int16_t *audio, int n);
+static inline int sal_gx_sound(void)
+{
+    return m.board == SAL_BOARD_GX456 || m.board == SAL_BOARD_GX400;
+}
 
 /* --- Profiling ---------------------------------------------------------------
  * In SAL_FRAME_STATS builds: CPU cycles summed per part of the frame into

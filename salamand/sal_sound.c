@@ -61,7 +61,8 @@ typedef struct
     uint32_t idle_cycles;
 } sound_t;
 
-static sound_t snd;
+static sound_t *sound; /* from sal_sound_memory() */
+#define snd (*sound)
 
 /* The host harness's choice of what is heard (--only): bit 0 the YM2151,
  * bit 1 the K007232, bit 2 the VLM5030. */
@@ -86,6 +87,7 @@ static inline int16_t SAL_HOT(clamp16)(int32_t v)
 /* Renders the chips up to sample `upto` of the frame. */
 static void SAL_HOT(render_upto)(int upto)
 {
+    const int gx604 = m.board == SAL_BOARD_GX604, gp604 = (sal_snd_mask & 2) ? 26 : 0;
     if (upto > snd.nout)
         upto = snd.nout;
     while (snd.pos < upto)
@@ -101,7 +103,8 @@ static void SAL_HOT(render_upto)(int upto)
         SAL_PROF_ADD(2, t0);
         SAL_PROF_START(t1);
         k007232_render(&snd.pcm, a, b, n);
-        vlm5030_render(&snd.vlm, v, n);
+        if (!gx604)
+            vlm5030_render(&snd.vlm, v, n);
         SAL_PROF_ADD(3, t1);
         const int gy = (sal_snd_mask & 1) ? YM_GAIN_Q8 : 0;
         const int gp = (sal_snd_mask & 2) ? PCM_GAIN_Q8 : 0;
@@ -109,6 +112,14 @@ static void SAL_HOT(render_upto)(int upto)
         int16_t *out = snd.out + 2 * snd.pos;
         for (int i = 0; i < n; i++)
         {
+            if (gx604)
+            {
+                /* Black Panther: 1.0 straight, 0.10, no speech */
+                const int32_t both = (a[i] + b[i]) * gp604 >> 8;
+                out[2 * i] = clamp16((sal_snd_mask & 1 ? l[i] : 0) + both);
+                out[2 * i + 1] = clamp16((sal_snd_mask & 1 ? r[i] : 0) + both);
+                continue;
+            }
             const int32_t common = ((a[i] + b[i]) * gp >> 8) + v[i] * gv;
             /* the YM2151's outputs are swapped on the board (MAME) */
             out[2 * i] = clamp16((r[i] * gy >> 8) + common);
@@ -217,8 +228,28 @@ static void s_out(z80_t *cpu, uint16_t port, uint8_t value)
  * Life cycle
  * ------------------------------------------------------------------------ */
 
+/* The memory of the sound board and its chips' tables, in SRAM: a set has
+ * this board or the other (sal_sound_gx.c). */
+int sal_sound_memory(sal_alloc_fn alloc)
+{
+    if (sal_gx_sound())
+        return sal_gx_sound_memory(alloc);
+    void *tables = alloc(ym2151_tables_size(), SAL_MEM_SRAM);
+    sound = (sound_t *)alloc(sizeof(sound_t), SAL_MEM_SRAM);
+    if (!tables || !sound)
+        return 0;
+    memset(sound, 0, sizeof(*sound));
+    ym2151_tables(tables);
+    return 1;
+}
+
 void sal_sound_start(void)
 {
+    if (sal_gx_sound())
+    {
+        sal_gx_sound_start();
+        return;
+    }
     ym2151_init(&snd.ym, YM_CLOCK, (uint32_t)m.samplerate);
     k007232_init(&snd.pcm, m.rom_pcm, sal_part_size[SAL_P_PCM], PCM_CLOCK, (uint32_t)m.samplerate);
     vlm5030_init(&snd.vlm, m.rom_vlm, sal_part_size[SAL_P_VLM], VLM_CLOCK, (uint32_t)m.samplerate);
@@ -227,6 +258,11 @@ void sal_sound_start(void)
 
 void sal_sound_reset(void)
 {
+    if (sal_gx_sound())
+    {
+        sal_gx_sound_reset();
+        return;
+    }
     z80_t *cpu = &snd.cpu;
     memset(snd.ram, 0, sizeof(snd.ram));
     snd.latch = 0;
@@ -291,6 +327,11 @@ void SAL_HOT(sal_sound_frame)(const sal_event_t *events, int nevents, int16_t *a
         audio[i] = 0;
     if (m.set < 0)
         return;
+    if (sal_gx_sound())
+    {
+        sal_gx_sound_frame(events, nevents, audio, n);
+        return;
+    }
     snd.out = audio;
     snd.nout = n;
     snd.pos = 0;

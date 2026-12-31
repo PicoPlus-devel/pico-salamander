@@ -5,8 +5,9 @@
  *
  *   ./hosttest/sal_host <romroot> [salamand|lifefrce] <frames> <dump-every-N> [outdir] [options]
  *
- * <romroot> holds the set folders as on the SD card (SALAMAND, LIFEFRCE);
- * without a set the first complete one is run, Salamander before Lifeforce.
+ * <romroot> holds the set folders as on the SD card (SALAMAND, LIFEFRCE,
+ * NEMESIS, GRADIUS, TWINBEE, GWARRIOR, BLKPNTHR); the set is given by MAME's
+ * name in lower case. Without one the first complete set is run.
  *
  * Options:
  *   --variant N    the version of the set (Salamander: 0 version D, 1 version
@@ -36,6 +37,12 @@
  *   --flash-kb N   the size of that flash (default 2048: two sets)
  *   --fail-read N  the ROM loader's reads fail from the Nth on, in the copy
  *                  into flash: the copy must then leave nothing behind
+ *   --upright      TwinBee, made for a monitor on its side: the dumped frames
+ *                  upright, 224x256
+ *   --sram N       the core gets at most N KB of SRAM; the rest comes from PSRAM,
+ *                  or with --no-psram the set does not start
+ *   --peek A:N     print N bytes of the main CPU's memory from address A (hex)
+ *                  at the end
  *   --dsw0 N       the DIP switches of DSW0, instead of the set's default
  *   --dsw1 N       the same for DSW1 (N in decimal or 0x hex)
  *   --service      the service switch on: the game's test screens
@@ -82,7 +89,8 @@
 
 #include "sal.h"
 #include "sal_input.h"
-#include "sal_internal.h" /* --dumpram */
+#include "sal_internal.h"
+#include "sal_bus.h" /* --dumpram */
 #include "sal_store.h"
 #if !SAL_HOST_REF
 #include "sal_m68k_dispatch.h"
@@ -312,7 +320,7 @@ static void scratch_free(void *ctx, void *p)
 }
 
 static const sal_io_t io = {NULL,         host_list_dir, host_open,     host_size,
-                            host_read_at, host_close,    scratch_alloc, scratch_free};
+                            host_read_at, host_close,    scratch_alloc, scratch_free, NULL};
 
 static void *host_alloc(uint32_t size)
 {
@@ -357,12 +365,21 @@ static void sim_copying(int set)
     told = set;
 }
 
-/* The board's SRAM for what the core keeps there: counted, so the harness
- * reports what the board would need. */
-static uint32_t fast_total;
-static void *fast_alloc(uint32_t size)
+/* The board's memory for what the core keeps while a set runs: SRAM as long as
+ * it lasts (--sram), then PSRAM for what may be there. */
+static uint32_t sram_left = 1u << 30, sram_used, psram_used;
+static int core_no_psram;
+static void *core_alloc(uint32_t size, sal_mem_t kind)
 {
-    fast_total += size;
+    if (size <= sram_left)
+    {
+        sram_left -= size;
+        sram_used += size;
+        return malloc(size);
+    }
+    if (kind != SAL_MEM_RAM || core_no_psram)
+        return NULL;
+    psram_used += size;
     return malloc(size);
 }
 
@@ -379,6 +396,8 @@ static void to_rgb32(const uint16_t *fb, uint32_t *out)
     for (int i = 0; i < CANVAS_W * CANVAS_H; i++)
         out[i] = rgb565(fb[i]);
 }
+
+static int upright; /* --upright */
 
 static void put_rgb(FILE *f, const uint16_t *fb)
 {
@@ -401,6 +420,21 @@ static void dump_frame(const char *outdir, int frame, const uint16_t *fb)
     FILE *f = fopen(path, "wb");
     if (!f)
         return;
+    if (upright && sal_vertical())
+    {
+        /* its row y is column 223 - y, its column x the row x */
+        fprintf(f, "P6\n%d %d\n255\n", SAL_H, SAL_W);
+        for (int x = 0; x < SAL_W; x++)
+            for (int y = SAL_H - 1; y >= 0; y--)
+            {
+                const uint32_t c = rgb565(fb[(y + (CANVAS_H - SAL_H) / 2) * CANVAS_W + x + (CANVAS_W - SAL_W) / 2]);
+                fputc((int)(c >> 16) & 0xff, f);
+                fputc((int)(c >> 8) & 0xff, f);
+                fputc((int)c & 0xff, f);
+            }
+        fclose(f);
+        return;
+    }
     fprintf(f, "P6\n%d %d\n255\n", CANVAS_W, CANVAS_H);
     put_rgb(f, fb);
     fclose(f);
@@ -454,6 +488,8 @@ static int set_by_name(const char *s)
 
 int main(int argc, char **argv)
 {
+    unsigned peek_at = 0;
+    int peek_n = 0;
     /* the positional arguments come before the options */
     const char *pos[5] = {NULL};
     int npos = 0, a = 1;
@@ -533,6 +569,12 @@ int main(int argc, char **argv)
             trace_at = atoi(argv[++a]);
         else if (!strcmp(argv[a], "--layers") && a + 1 < argc)
             sal_video_mask = atoi(argv[++a]);
+        else if (!strcmp(argv[a], "--upright"))
+            upright = 1;
+        else if (!strcmp(argv[a], "--sram") && a + 1 < argc)
+            sram_left = (uint32_t)atoi(argv[++a]) * 1024;
+        else if (!strcmp(argv[a], "--peek") && a + 1 < argc)
+            sscanf(argv[++a], "%x:%d", &peek_at, &peek_n); /* main CPU memory at the end, in hex */
         else if (!strcmp(argv[a], "--dumpram") && a + 1 < argc)
             dumpram_at = atoi(argv[++a]);
         else if (!strcmp(argv[a], "--keys") && a + 1 < argc && nkeys < MAX_KEYS)
@@ -717,7 +759,8 @@ int main(int argc, char **argv)
     }
     const double t_load = now_s() - t0;
     t0 = now_s();
-    if (!sal_start((sal_set_id_t)set, variant, parts, fast_alloc))
+    core_no_psram = no_psram;
+    if (!sal_start((sal_set_id_t)set, variant, parts, core_alloc))
     {
         printf("start failed\n");
         return 2;
@@ -731,12 +774,11 @@ int main(int argc, char **argv)
     if (service)
         dips[SAL_DIP_IN0] &= (uint8_t)~0x80;
     sal_set_dips(dips);
-    printf("%s (%s, %s): loaded in %.0f ms, started in %.1f ms; %u bytes kept in SRAM\n", si->title,
+    printf("%s (%s, %s): loaded in %.0f ms, started in %.1f ms; %u bytes of SRAM, %u of PSRAM\n", si->title,
            si->variant_set[variant], si->variant_name[variant], t_load * 1000, (now_s() - t0) * 1000,
-           sal_fast_bytes());
+           sram_used, psram_used);
     if (!no_psram)
         printf("ROM loader: at most %u bytes of scratch memory\n", scratch_peak);
-    (void)fast_total;
     profiling = profile_path != NULL;
 
     mkdir(outdir, 0755);
@@ -769,7 +811,7 @@ int main(int argc, char **argv)
     sal_pads_t pads;
     sal_pads_reset(&pads);
     pads.wait_release = 0;
-    pads.three_buttons = sal_pads_three_buttons(set, variant);
+    pads.buttons = sal_pads_buttons(set, variant);
     uint32_t pad = 0; /* live: the keyboard */
     int quit = 0;
     int max_events = 0; /* the most events in a frame (SAL_MAX_EVENTS) */
@@ -797,9 +839,9 @@ int main(int argc, char **argv)
             const int p = f - play_at;
             /* shoot (and the missile), power-up: see sal.h */
             if ((p & 15) < 4)
-                in |= pads.three_buttons ? SAL_IN_B2 | SAL_IN_B3 : SAL_IN_B1;
+                in |= pads.buttons ? SAL_IN_B2 | SAL_IN_B3 : SAL_IN_B1;
             if ((p % 600) < 4)
-                in |= pads.three_buttons ? SAL_IN_B1 : SAL_IN_B2;
+                in |= pads.buttons ? SAL_IN_B1 : SAL_IN_B2;
             in |= dirs[(p / 45) & 3];
         }
 
@@ -934,6 +976,13 @@ int main(int argc, char **argv)
         }
     }
 
+    if (peek_n)
+    {
+        printf("peek ");
+        for (int i = 0; i < peek_n; i++)
+            printf("%02x", sal_m68k_read8(peek_at + i));
+        printf("\n");
+    }
     printf("most events in a frame: %d (room for %d)\n", max_events, SAL_MAX_EVENTS);
     if (profile_path)
         write_profile(profile_path);

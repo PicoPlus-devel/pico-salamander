@@ -1,5 +1,5 @@
 # pico-salamander
-# Salamander and Lifeforce (Konami, 1986) for RP2350 boards with HSTX video output.
+# Seven Konami arcade games, Salamander (1986) and others, for RP2350 boards with HSTX video output.
 
 cmake_minimum_required(VERSION 3.13)
 
@@ -93,6 +93,7 @@ set(SAL_CORE_SRC
     salamand/sal_sets.c
     salamand/sal_video.c
     salamand/sal_sound.c
+    salamand/sal_sound_gx.c
     salamand/sal_input.c
     salamand/ym2151.c
     salamand/k007232.c
@@ -145,6 +146,11 @@ set_source_files_properties(${SAL_CORE_SRC} ${SAL_M68K_SRC} PROPERTIES
 if(SAL_FRAME_STATS)
     target_compile_definitions(${projectname} PRIVATE SAL_FRAME_STATS=1)
 endif()
+
+# TwinBee upright (Tate mode off) uses a canvas taller than 240 rows, which the
+# video driver scales to the screen: hstx_setFrameSize() in
+# pico_shared/drivers/pico_hdmi, only built when asked for.
+target_compile_definitions(${projectname} PRIVATE HSTX_CUSTOM_FRAME_SIZE=1)
 
 pico_set_program_name(${projectname} "${projectname}")
 pico_set_program_version(${projectname} "0.1")
@@ -259,9 +265,11 @@ target_compile_definitions(${projectname} PRIVATE
 )
 # As in pico-outrun: HSTX_CORE1_STACK_IN_SCRATCH_X is deliberately not set, so
 # core1's stack is not placed directly below core0's, and core0 gets the whole
-# SCRATCH_Y bank.
+# SCRATCH_Y bank. The SDK's stack for core1, in SCRATCH_X, is not used: main.cpp
+# keeps a frame's sound there, and these 512 bytes stay free between that and
+# core0's stack.
 target_compile_definitions(${projectname} PUBLIC
-    PICO_CORE1_STACK_SIZE=4096
+    PICO_CORE1_STACK_SIZE=512
 )
 target_compile_definitions(${projectname} PRIVATE
     PICO_STACK_SIZE=4096
@@ -298,6 +306,11 @@ if(ENABLE_PIO_USB EQUAL 1)
     endif()
     message("Adding target link libraries for PIO USB support.")
     target_link_libraries(${projectname} PRIVATE tinyusb_pico_pio_usb)
+    # Pico-PIO-USB runs from SRAM, and at -O3 GCC makes three copies of its 2 KB
+    # function that encodes a packet: one will do. Those 4 KB are needed on a
+    # board without PSRAM, see coreAlloc() in main.cpp.
+    set_source_files_properties(${PICO_PIO_USB_PATH}/src/pio_usb.c PROPERTIES
+        COMPILE_OPTIONS "-fno-ipa-cp-clone")
 endif()
 
 # ---------------------------------------------------------------------------

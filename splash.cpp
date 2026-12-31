@@ -19,10 +19,10 @@ void splash()
     strcpy(s, "Pico-Salamander");
     putText(SCREEN_COLS / 2 - strlen(s) / 2, 2, s, fgcolorSplash, bgcolorSplash);
 
-    strcpy(s, "Salamander and Lifeforce arcade emulator");
+    strcpy(s, "Konami arcade game emulator");
     putText(SCREEN_COLS / 2 - strlen(s) / 2, 4, s, fgcolorSplash, bgcolorSplash);
 
-    strcpy(s, "for RP2350 with PSRAM");
+    strcpy(s, "for RP2350");
     putText(SCREEN_COLS / 2 - strlen(s) / 2, 5, s, fgcolorSplash, bgcolorSplash);
 
     strcpy(s, "Based on the MAME nemesis driver");
@@ -36,18 +36,20 @@ void splash()
     putText(SCREEN_COLS / 2 - strlen(s) / 2, 11, s, fgcolorSplash, bgcolorSplash);
     strcpy(s, "@frenskefrens");
     putText(SCREEN_COLS / 2 - strlen(s) / 2, 12, s, CBLUE, bgcolorSplash);
+    strcpy(s, "SolverTwins (5 games)");
+    putText(SCREEN_COLS / 2 - strlen(s) / 2, 13, s, CBLUE, bgcolorSplash);
 
     strcpy(s, "HSTX video driver _ I2S audio___");
-    putText(SCREEN_COLS / 2 - strlen(s) / 2, 14, s, fgcolorSplash, bgcolorSplash);
+    putText(SCREEN_COLS / 2 - strlen(s) / 2, 15, s, fgcolorSplash, bgcolorSplash);
     strcpy(s, "__@fliperama86____@frenskefrens__");
-    putText(SCREEN_COLS / 2 - strlen(s) / 2, 15, s, CBLUE, bgcolorSplash);
+    putText(SCREEN_COLS / 2 - strlen(s) / 2, 16, s, CBLUE, bgcolorSplash);
 
     strcpy(s, "(S)NES/WII controller support");
     putText(SCREEN_COLS / 2 - strlen(s) / 2, 18, s, fgcolorSplash, bgcolorSplash);
     strcpy(s, "@PaintYourDragon @adafruit");
     putText(SCREEN_COLS / 2 - strlen(s) / 2, 19, s, CBLUE, bgcolorSplash);
 
-    strcpy(s, "Salamander (c) 1986 Konami.");
+    strcpy(s, "The games are (c) Konami.");
     putText(SCREEN_COLS / 2 - strlen(s) / 2, 22, s, fgcolorSplash, bgcolorSplash);
     strcpy(s, "This project is not affiliated with it.");
     putText(SCREEN_COLS / 2 - strlen(s) / 2, 23, s, fgcolorSplash, bgcolorSplash);

@@ -26,7 +26,8 @@
  * drawn.
  *
  * Colours: 2048 words of xBGR555 through the board's resistor ladders, in
- * the canvas's format. Flip screen (a cocktail cabinet) is not drawn.
+ * the canvas's format. Flip screen (a cocktail cabinet), both flip bits, is
+ * not drawn; TwinBee sets only that of Y, which turns the characters' layers.
  *
  * The picture is drawn in bands of rows: each row's characters first, into
  * the canvas, then the sprites that cross the band.
@@ -37,10 +38,10 @@
 #define RASTER_Y0 SAL_FIRST_LINE
 
 /* the scroll RAM as the game lays it out (sal.c) */
-#define XSCROLL(n) (&m.scroll[(n) ? 0 : 0x200])
-#define YSCROLL(n) (&m.scroll[(n) ? 0x7c0 : 0x780])
-#define VIDEORAM(n) (&m.vram[(n) ? 0 : 0x800])
-#define COLORRAM(n) (&m.vram[(n) ? 0x1000 : 0x1800])
+#define XSCROLL(n) (m.lxscroll[n])
+#define YSCROLL(n) (m.lyscroll[n])
+#define VIDEORAM(n) (m.lvideo[n])
+#define COLORRAM(n) (m.lcolor[n])
 
 static uint16_t SAL_RAM_DATA pal16[2048]; /* the palette in the canvas's format */
 
@@ -190,9 +191,7 @@ static void SAL_HOT(prepare_sprites)(void)
         const unsigned idx = (size >> 3) & 7;
         const unsigned w = sprite_data[idx].width, h = sprite_data[idx].height;
         code = code * 8 * 16 / (w * h);
-        const uint32_t base = code * (w * h / 2);
-        if (base >= 0x10000)
-            continue;
+        const uint32_t base = (code * (w * h / 2)) & 0xffff; /* MAME takes the code modulo what the RAM holds */
         zoom = ((1u << 16) * 0x80 / zoom) + 0x02ab;
         const unsigned dstw = (w * zoom + 0x8000) >> 16, dsth = (h * zoom + 0x8000) >> 16;
         if (!dstw || !dsth)
@@ -265,8 +264,10 @@ typedef struct
     uint8_t n[3];
 } row_t;
 
-/* bit x of a row's pri2: a sprite-hiding pixel was drawn there */
-static uint32_t SAL_RAM_DATA pri2[SAL_H][8];
+/* bit x of a row's pri2: a sprite-hiding pixel was drawn there. For the rows
+ * being drawn, PRI_ROWS at most at a time (sal_render_rows). */
+#define PRI_ROWS 16
+static uint32_t SAL_RAM_DATA pri2[PRI_ROWS][8];
 
 /* The characters of layer n crossing raster line L, left to right. */
 static void SAL_HOT(row_segments)(int n, int L, row_t *r)
@@ -278,11 +279,14 @@ static void SAL_HOT(row_segments)(int n, int L, row_t *r)
     const int scrollx = (xs[L] & 0xff) | ((xs[0x100 + L] & 1) << 8);
     const int c0 = scrollx >> 3, ox = scrollx & 7;
     const int ncols = ox ? 33 : 32;
+    /* TwinBee flips the layers in Y, upside down on their own: the sprites and
+     * the X scroll of a line are where it wants them */
+    const int line = m.flipy && !m.flipx ? 255 - L : L;
     r->n[0] = r->n[1] = r->n[2] = 0;
     for (int k = 0; k < ncols; k++)
     {
         const int c = (c0 + k) & 63;
-        const int ty = (L + ys[c]) & 255;
+        const int ty = (line + ys[c]) & 255;
         const unsigned idx = (unsigned)((ty >> 3) * 64 + c);
         column_t *t = &cols[c];
         if (t->idx != idx)
@@ -415,7 +419,7 @@ static void SAL_HOT(draw_row)(uint16_t *dst, int y)
 {
     row_t r1, r0;
     const int L = y + RASTER_Y0;
-    uint32_t *pri = pri2[y];
+    uint32_t *pri = pri2[y % PRI_ROWS];
     for (int i = 0; i < 8; i++)
         pri[i] = 0;
     /* MAME: the bitmap is filled with pen 0 first */
@@ -462,7 +466,7 @@ static void SAL_HOT(draw_sprite)(const sprite_t *s, uint16_t *fb, int stride, in
         const uint32_t srow = ((uint32_t)(s->flipy ? (s->dsth - 1 - j) : j) * dy) >> 16;
         const uint8_t *src = chars + srow * s->stride;
         uint16_t *dst = fb + (ry - y0) * stride + s->sx;
-        const uint32_t *pri = pri2[ry];
+        const uint32_t *pri = pri2[ry % PRI_ROWS];
         if (unzoomed && !s->flipx)
         {
             for (int i = i0; i < i1; i++)
@@ -493,7 +497,7 @@ static void SAL_HOT(draw_sprite)(const sprite_t *s, uint16_t *fb, int stride, in
     }
 }
 
-void SAL_HOT(sal_render_rows)(uint16_t *fb, int stride, int y0, int y1)
+static void SAL_HOT(render_rows)(uint16_t *fb, int stride, int y0, int y1)
 {
     if (m.set < 0)
         return;
@@ -512,4 +516,11 @@ void SAL_HOT(sal_render_rows)(uint16_t *fb, int stride, int y0, int y1)
     }
     SAL_PROF_ADD(6, t1);
     SAL_PROF_ADD(4, t0);
+}
+
+void SAL_HOT(sal_render_rows)(uint16_t *fb, int stride, int y0, int y1)
+{
+    for (; y0 < y1 - PRI_ROWS; y0 += PRI_ROWS, fb += PRI_ROWS * stride)
+        render_rows(fb, stride, y0, y0 + PRI_ROWS);
+    render_rows(fb, stride, y0, y1);
 }

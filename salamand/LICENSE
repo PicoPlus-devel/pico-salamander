@@ -7,6 +7,14 @@ The emulated board in this directory is built from these sources:
       maps, the latches, the video and the ROM sets. Written for this
       project; GNU General Public License v3.0 (see ../LICENSE).
 
+  sal_sound_gx.c, and the boards of Nemesis, Gradius, TwinBee, Galactic
+  Warriors and Black Panther in the files above
+      By Jose (SolverTwins), from pico-gradius in
+      https://github.com/SolverTwins/pico-bootLoader-extra; GNU General
+      Public License v3.0. After MAME's nemesis.cpp and nemesis_v.cpp, and
+      for the sound src/devices/sound/k005289.cpp and ay8910.cpp (license
+      BSD-3-Clause, copyright-holders Bryan McPhail, Couriersud).
+
   romload.c
       The ROM set loader of pico-1943 (from pico-galagino and
       pico-mooncresta); GNU General Public License v3.0.

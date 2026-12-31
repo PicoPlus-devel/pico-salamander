@@ -1,8 +1,8 @@
 # pico-salamander
 
-**v1.0** adds a graphical menu, with a new look for the game list, settings that open over the running game, three color themes and a splash screen with a tune.
+**v1.0** adds five Konami games, Nemesis, Gradius, TwinBee, Galactic Warriors and Black Panther, and a graphical menu, with a new look for the game list, settings that open over the running game, three color themes and a splash screen with a tune.
 
-An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP2350 boards with HDMI output. Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck and the PicoPocket handhelds.
+An emulator of the arcade games Salamander, Lifeforce, Nemesis, Gradius, TwinBee, Galactic Warriors and Black Panther (Konami, 1985-1987) for RP2350 boards with HDMI output. Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck and the PicoPocket handhelds.
 
 # General Info
 
@@ -19,6 +19,8 @@ An emulator of the arcade games Salamander and Lifeforce (Konami, 1986) for RP23
 
 <img src="https://github.com/PicoPlus-devel/pico-salamander/raw/main/docs/screenshots/menu.png" alt="The splash screen, the game list, the settings over a running game and the list with another game selected">
 
+- **Five new games**, made by Jose ([SolverTwins](https://github.com/SolverTwins)): Nemesis, Gradius, TwinBee, Galactic Warriors and Black Panther. Each game has its own folder on the SD card; see [Game data](https://github.com/PicoPlus-devel/pico-salamander#game-data). updateAll can install all of them but Black Panther, which has not been tested, because no ROM set was at hand.
+- **TwinBee** was made for a monitor on its side. The picture is shown upright; *Tate mode* in the settings menu shows it for a turned monitor.
 - **Game list.** The list of games has a new look, with larger titles, a frame around the selected game and the number of games. A or Start starts a game, and Select now opens the settings, as in the other emulators. During a game, Select+Start still opens them. The screen shows the buttons with the names on your controller, such as O on a DualShock 4.
 - **Settings.** The settings open in a panel, and the game stays visible behind it. The DIP switches of the game have a group of their own. The controller test and USB drive mode have a new look as well, and *System info* shows the version, the board and the free space. Changes are saved when the settings are closed, and the menu asks first when a change restarts the game.
 - **Themes.** Choose Dark, Light or NES grey with *Theme* in the settings menu.

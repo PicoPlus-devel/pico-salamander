@@ -74,6 +74,11 @@ typedef struct
     uint32_t freq_scale; /* the chip's rate over the output rate, 16.16 */
 } ym2151_t;
 
+/* The memory of the chip's tables, before ym2151_init: SRAM, they are read for
+ * every sample. */
+uint32_t ym2151_tables_size(void);
+void ym2151_tables(void *mem);
+
 void ym2151_init(ym2151_t *ym, uint32_t clock, uint32_t samplerate);
 void ym2151_reset(ym2151_t *ym);
 

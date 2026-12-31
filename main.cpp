@@ -1,6 +1,7 @@
 /*
- * picoSalamander - Salamander and Lifeforce (Konami, 1986) for RP2350 boards
- * with HSTX video output.
+ * picoSalamander - Salamander, Lifeforce and the games on the boards of the same
+ * family (Nemesis, Gradius, TwinBee, Galactic Warriors, Black Panther; Konami,
+ * 1985-1987) for RP2350 boards with HSTX video output.
  *
  * Boots the pico_shared framework, finds the ROM sets on the SD card, and runs
  * the board (salamand/) one frame per display frame. The core is plain C
@@ -10,11 +11,13 @@
  * Like the other arcade games of this family there is no ROM browser:
  *   - menu() is never called; only the settings menu is used (SELECT + START, or SELECT alone
  *     outside a game).
- *   - each set is read from its own folder: /roms/arcade/SALAMAND (MAME's
- *     salamand.zip, merged, or a split clone zip; version D, J and the Tecfri
- *     licence all play) and /roms/arcade/LIFEFRCE (lifefrce.zip; the US and
- *     Japanese versions), as zips or unzipped. With both on the card a small
- *     menu chooses; its Quit game returns there.
+ *   - each set is read from its own folder under /roms/arcade (sal_sets.c):
+ *     SALAMAND (MAME's salamand.zip, merged, or a split clone zip; version D, J
+ *     and the Tecfri licence all play), LIFEFRCE (lifefrce.zip; the US and
+ *     Japanese versions), NEMESIS and so on, as zips or unzipped. With more
+ *     than one on the card a small menu chooses; its Quit game returns there.
+ *   - TwinBee was made for a monitor on its side: see presentTurned() and the
+ *     Tate mode setting, which the other games do not show.
  *   - the machine's data (688 KB) does not fit in SRAM. It is built in PSRAM
  *     at every start; on a board without PSRAM it is copied into flash once
  *     (see "The flash store").
@@ -29,6 +32,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <malloc.h>
 
 #include "pico/stdlib.h"
 #include "hardware/vreg.h"
@@ -41,7 +45,8 @@
 #include "pico/rand.h"
 // pico-bootLoader attract mode may start this application with a random one of these sets
 // (bootloader builds only, see pico_shared/attract.h).
-FRENS_ATTRACT_DIRS("/roms/arcade/SALAMAND|/roms/arcade/LIFEFRCE");
+FRENS_ATTRACT_DIRS("/roms/arcade/SALAMAND|/roms/arcade/LIFEFRCE|/roms/arcade/NEMESIS|/roms/arcade/GRADIUS|"
+                   "/roms/arcade/TWINBEE|/roms/arcade/GWARRIOR|/roms/arcade/BLKPNTHR");
 #include "FrensFonts.h"
 #include "carousel.h"
 #include "carousel_art.h"
@@ -101,18 +106,29 @@ FRENS_ATTRACT_DIRS("/roms/arcade/SALAMAND|/roms/arcade/LIFEFRCE");
 #define EXT_AUDIO_GAIN_Q8 64
 #endif
 
-// SRAM the core keeps for good: the pages of the program ROM it runs most
-// from (see sal_start). A fixed arena, so that its cost shows at link time,
-// and the heap the drivers need is never taken.
+// SRAM the core keeps while a set runs (sal_mem_t): a fixed arena, so that its
+// cost shows at link time, with room for all that Salamander, Lifeforce,
+// Nemesis and Black Panther need: the sound board, its tables and the pages of
+// the program ROM they run most from. The board of the other games has more
+// RAM: see coreAlloc().
 #ifndef SAL_ARENA_SIZE
-#define SAL_ARENA_SIZE (16 * 1024)
+#define SAL_ARENA_SIZE (41 * 1024)
 #endif
+
+// The heap a running set leaves alone. With PSRAM little needs to come from the
+// heap. Without, the settings menu has what freeSoundSlots() gives back.
+#define HEAP_KEPT_PSRAM (16 * 1024)
+#define HEAP_KEPT_NO_PSRAM (2 * 1024)
 
 // The picture, 256x224, in the middle of the 320x240 canvas, drawn in bands
 // of DRAW_BAND rows (see presentFrame()).
 #define PIC_X ((SCREENWIDTH - SAL_W) / 2)
 #define PIC_Y ((SCREENHEIGHT - SAL_H) / 2)
 #define DRAW_BAND 16
+
+// A turned picture (TwinBee's) is drawn in bands of this many of its own rows
+// into a buffer, and turned from there: see presentTurned().
+#define TURN_BAND 4
 
 #if FRENS_LCD
 // HDMI reads a row just after it has been drawn; the SPI LCD (FRENS_LCD) reads
@@ -121,10 +137,12 @@ FRENS_ATTRACT_DIRS("/roms/arcade/SALAMAND|/roms/arcade/LIFEFRCE");
 // without the layers in front), so on the LCD a band is drawn here and copied
 // into the framebuffer in whole rows.
 static uint16_t __attribute__((aligned(4))) bandBuf[DRAW_BAND * SAL_W];
+static uint16_t *const turnBuf = bandBuf;
+#else
+static uint16_t *turnBuf; // for a set that needs it, from startSet()
 #endif
 
-static int16_t audioBuf[2 * SAMPLES_PER_FRAME]; // stereo, interleaved
-static bool audioPending = false;              // a frame's sound is made (or being made), not pushed yet
+static bool audioPending = false; // a frame's sound is made (or being made), not pushed yet
 
 // The sound board on core1: core1 only feeds the display from DMA interrupts
 // and runs a background task in between (pico_shared's
@@ -164,10 +182,11 @@ static sal_pads_t pads;
 // C++ designated initializers may not skip members, so every entry up to the
 // last one used is listed.
 //
-// Three tables: in a game, with both sets on the card "Quit game" returns to
-// the set menu, with one there is nothing to quit to; and outside a game.
+// Tables: in a game, with more than one set on the card "Quit game" returns to
+// the set menu, with one there is nothing to quit to; and outside a game. The
+// games made for a monitor on its side (TwinBee) have the Tate mode setting.
 // ---------------------------------------------------------------------------
-#define SAL_VISIBILITY(canQuit, runs)                                                   \
+#define SAL_VISIBILITY(canQuit, runs, vertical)                                         \
     {                                                                                   \
         [MOPT_EXIT_GAME] = (canQuit) ? 1 : -1, /* back to the set menu */               \
         [MOPT_RESET_GAME] = (runs) ? 1 : -1,                                            \
@@ -206,7 +225,7 @@ static sal_pads_t pads;
         [MOPT_GENESIS_PAD] = 0,   /* Genesis */                                         \
         [MOPT_NES_PALETTE] = 0,   /* NES */                                             \
         [MOPT_BUTTON_LAYOUT] = 1, /* NES or SNES: pads with four face buttons */        \
-        [MOPT_TATE_MODE] = 0,     /* the game is horizontal */                          \
+        [MOPT_TATE_MODE] = (vertical), /* TwinBee */                                    \
         [MOPT_DISABLE_PSRAM] = 2, /* in-game: the only menu there is */                 \
         [MOPT_DATE_TIME] = 0,     /* ROM browser only */                                \
         [MOPT_TEAR_FREE] = 0,                                                           \
@@ -215,9 +234,9 @@ static sal_pads_t pads;
         [MOPT_MENU_TUNE] = 1,     /* no ROM browser that offers it */                   \
     }
 
-static const int8_t visibilityQuit[MOPT_COUNT] = SAL_VISIBILITY(1, 1);
-static const int8_t visibilityOnly[MOPT_COUNT] = SAL_VISIBILITY(0, 1);
-static const int8_t visibilityList[MOPT_COUNT] = SAL_VISIBILITY(0, 0);
+static const int8_t visibilityQuit[2][MOPT_COUNT] = {SAL_VISIBILITY(1, 1, 0), SAL_VISIBILITY(1, 1, 1)}; // [vertical]
+static const int8_t visibilityOnly[2][MOPT_COUNT] = {SAL_VISIBILITY(0, 1, 0), SAL_VISIBILITY(0, 1, 1)};
+static const int8_t visibilityList[MOPT_COUNT] = SAL_VISIBILITY(0, 0, 0);
 
 // The 8:7 modes stretch NES pixels; Salamander's are square-ish, so only the
 // 1:1 modes are offered.
@@ -230,7 +249,49 @@ const uint8_t g_available_screen_modes_sal[] = {
 
 // ---------------------------------------------------------------------------
 // Framebuffer access: a contiguous 16-bit RGB555 buffer of 320x240 pixels.
+// Except for a game made for a monitor on its side, with Tate mode off: there
+// the canvas is as tall as the picture, TALL_W x 256, and the driver scales its
+// rows to the lines of the display (hstx_setFrameSize), as in pico-1943. The
+// picture sits in the middle, between columns of 16 pixels.
 // ---------------------------------------------------------------------------
+#define TALL_W 256
+#define TALL_H SAL_W
+static_assert(TALL_W * TALL_H <= SCREENWIDTH * SCREENHEIGHT, "the tall canvas must fit the framebuffer");
+static int fbWidth = SCREENWIDTH; // the canvas, and its stride
+static int fbHeight = SCREENHEIGHT;
+
+// Switches between the 320x240 canvas and the tall one. Returns true when it
+// changed, which leaves the screen black.
+static bool setTallCanvas(bool tall)
+{
+    const int w = tall ? TALL_W : SCREENWIDTH;
+    const int h = tall ? TALL_H : SCREENHEIGHT;
+    if (w == fbWidth && h == fbHeight)
+        return false;
+    // read with the other stride, the old picture would show as noise
+    memset(hstx_getframebuffer(), 0, SCREENWIDTH * SCREENHEIGHT * sizeof(uint16_t));
+    if (!hstx_setFrameSize(w, h))
+        panic("hstx_setFrameSize(%d, %d) failed\n", w, h);
+    fbWidth = w;
+    fbHeight = h;
+    return true;
+}
+
+// The 320x240 canvas for the settings menu, with the picture of the game on it:
+// it stays visible behind the menu. Right after the display has shown a whole
+// picture: this takes about as long as it is blanked then, a millisecond.
+static void menuCanvas()
+{
+    if (fbWidth == SCREENWIDTH && fbHeight == SCREENHEIGHT)
+        return;
+    Frens::waitForVSync();
+    if (!hstx_setFrameSize(SCREENWIDTH, SCREENHEIGHT))
+        panic("hstx_setFrameSize(%d, %d) failed\n", SCREENWIDTH, SCREENHEIGHT);
+    ArcadeUi::toMenuCanvas((uint16_t *)hstx_getframebuffer(), fbWidth, fbHeight);
+    fbWidth = SCREENWIDTH;
+    fbHeight = SCREENHEIGHT;
+}
+
 static inline uint16_t *fbLine(int line)
 {
     return hstx_getlineFromFramebuffer(line);
@@ -248,7 +309,7 @@ static inline uint16_t rgb(uint8_t r, uint8_t g, uint8_t b)
 // col/row in 8x8 cells of the canvas (40x30); col < 0 centres the text.
 static void overlayText(int col, int row, const char *s, uint16_t fg, uint16_t bg)
 {
-    const int cols = SCREENWIDTH / FONT_CHAR_WIDTH;
+    const int cols = fbWidth / FONT_CHAR_WIDTH;
     const int len = (int)strlen(s);
     if (col < 0)
         col = (len < cols) ? (cols - len) / 2 : 0;
@@ -292,11 +353,13 @@ static void drawNoSetsScreen()
     {
         ArcadeUi::text(1, row++, "No complete ROM set found.", MenuGfx::WARN);
         row++;
-        ArcadeUi::text(1, row++, "Copy MAME's salamand.zip to", MenuGfx::TEXT);
-        ArcadeUi::text(3, row++, ROMROOT "/SALAMAND", MenuGfx::FOLDER);
-        ArcadeUi::text(1, row++, "or lifefrce.zip to", MenuGfx::TEXT);
-        ArcadeUi::text(3, row++, ROMROOT "/LIFEFRCE", MenuGfx::FOLDER);
-        ArcadeUi::text(1, row++, "as a zip or unzipped.", MenuGfx::TEXT);
+        ArcadeUi::text(1, row++, "Copy MAME's zip of a game, or its files,", MenuGfx::TEXT);
+        ArcadeUi::text(1, row++, "to its folder in " ROMROOT ":", MenuGfx::TEXT);
+        for (int s = 0; s < SAL_SET_COUNT; s++)
+        {
+            snprintf(buf, sizeof(buf), "%-9s %s.zip", sal_sets[s].folder, sal_sets[s].mameset);
+            ArcadeUi::text(3, row++, buf, MenuGfx::FOLDER);
+        }
         for (int s = 0; s < SAL_SET_COUNT && row < 24; s++)
         {
             if (!probed[s])
@@ -520,18 +583,70 @@ static sal_io_t drawLoadingScreen(int set, int v, Loading &l)
 // ---------------------------------------------------------------------------
 // Memory: the arena (SRAM) and PSRAM
 // ---------------------------------------------------------------------------
-static uint8_t __attribute__((aligned(4))) arena[SAL_ARENA_SIZE];
+static uint8_t __attribute__((aligned(8))) arena[SAL_ARENA_SIZE];
 static uint32_t arenaUsed = 0;
 
-// What the core keeps in SRAM: from the arena, while it lasts.
-static void *fastAlloc(uint32_t size)
+// What the running set has from the heap and from PSRAM, besides the arena.
+static void *coreBlocks[20];
+static int ncoreBlocks = 0;
+static uint32_t coreSram = 0, corePsram = 0;
+
+extern "C" void *__real_malloc(size_t size); // the SDK's malloc() panics when there is no room
+
+static void *coreBlock(void *p)
+{
+    if (p)
+        coreBlocks[ncoreBlocks++] = p;
+    return p;
+}
+
+// The memory a set keeps while it runs, see sal_mem_t: from the arena while it
+// lasts, then the SRAM heap, and then PSRAM for the RAM that may be slower. The
+// core asks for what it uses most first.
+static void *coreAlloc(uint32_t size, sal_mem_t kind)
 {
     size = (size + 3) & ~3u;
-    if (arenaUsed + size > sizeof(arena))
+    if (arenaUsed + size <= sizeof(arena))
+    {
+        void *p = arena + arenaUsed;
+        arenaUsed += size;
+        coreSram += size;
+        return p;
+    }
+    if (ncoreBlocks == sizeof(coreBlocks) / sizeof(coreBlocks[0]))
         return nullptr;
-    void *p = arena + arenaUsed;
-    arenaUsed += size;
-    return p;
+    const bool psram = Frens::isPsramEnabled();
+    const uint32_t kept = psram || kind == SAL_MEM_SPARE ? HEAP_KEPT_PSRAM : HEAP_KEPT_NO_PSRAM;
+    if ((uint32_t)mallinfo().fordblks >= size + kept)
+        if (void *p = coreBlock(__real_malloc(size)))
+        {
+            coreSram += size;
+            return p;
+        }
+    if (!psram || kind != SAL_MEM_RAM)
+        return nullptr;
+    corePsram += size;
+    return coreBlock(Frens::f_malloc(size));
+}
+
+// No set runs any more: its memory back.
+static void freeCore()
+{
+    sal_stop();
+    while (ncoreBlocks > 0)
+    {
+        // with PSRAM f_free() only takes what f_malloc() gave, not a block from the SRAM heap
+        void *p = coreBlocks[--ncoreBlocks];
+        if ((uintptr_t)p >= SRAM_BASE)
+            free(p);
+        else
+            Frens::f_free(p);
+    }
+    arenaUsed = 0;
+    coreSram = corePsram = 0;
+#if !FRENS_LCD
+    turnBuf = nullptr;
+#endif
 }
 
 static void *psramAlloc(uint32_t size)
@@ -890,6 +1005,7 @@ static void startSet(int set)
     const uint64_t t0 = Frens::time_us();
     const bool psram = Frens::isPsramEnabled();
     waitSound(); // the sound board is not running on core1 while it is set up
+    freeCore();
     if (psram)
     {
         freePsramParts();
@@ -935,18 +1051,31 @@ static void startSet(int set)
             return;
         }
     }
-    arenaUsed = 0;
-    sal_start((sal_set_id_t)set, v, parts, fastAlloc);
+    bool started = sal_start((sal_set_id_t)set, v, parts, coreAlloc);
+#if !FRENS_LCD
+    if (started && sal_vertical())
+        started = (turnBuf = (uint16_t *)coreAlloc(TURN_BAND * SAL_W * sizeof(uint16_t), SAL_MEM_SRAM)) != nullptr;
+#endif
+    if (!started)
+    {
+        printf("%s: not enough memory, %lu bytes of SRAM free\n", sal_sets[set].title,
+               (unsigned long)mallinfo().fordblks);
+        freeCore();
+        drawFailedScreen(set, "There is not enough memory for it.");
+        state = State::Failed;
+        return;
+    }
     startDips(set, v);
     sal_sound_reset();
     sal_render_begin();
     running = set;
     writeLastSet(set);
-    printf("Started %s (%s) from %s in %lu ms; %lu bytes kept in SRAM\n", sal_sets[set].title,
-           sal_sets[set].variant_set[v], psram ? "PSRAM" : "flash", (unsigned long)((Frens::time_us() - t0) / 1000),
-           (unsigned long)sal_fast_bytes());
+    printf("Started %s (%s) from %s in %lu ms; %lu bytes of SRAM, %lu of PSRAM; %lu bytes of SRAM free\n",
+           sal_sets[set].title, sal_sets[set].variant_set[v], psram ? "PSRAM" : "flash",
+           (unsigned long)((Frens::time_us() - t0) / 1000), (unsigned long)coreSram, (unsigned long)corePsram,
+           (unsigned long)mallinfo().fordblks);
     sal_pads_reset(&pads);
-    pads.three_buttons = sal_pads_three_buttons(set, v); // Lifeforce Japan: A (by role) is the missile
+    pads.buttons = sal_pads_buttons(set, v);
     state = State::Game;
 }
 
@@ -954,6 +1083,9 @@ static bool fromSplash = false; // the splash screen is still shown
 
 static void enterChooser()
 {
+    setTallCanvas(false);
+    waitSound();
+    freeCore();
     running = -1;
     menuSetEmulatorOptions(nullptr, 0); // the DIP switches are those of a running set
     int sel = readLastSet();
@@ -1148,11 +1280,41 @@ static void __noinline __not_in_flash_func(pushAudio)(const int16_t *buf, int n)
 // ---------------------------------------------------------------------------
 #define SOUND_SLOTS 3
 static bool soundOnCore1 = false;
-static sal_event_t core1Events[SOUND_SLOTS][SAL_MAX_EVENTS];
-static int core1Nevents[SOUND_SLOTS];
-static int16_t core1Audio[SOUND_SLOTS][2 * SAMPLES_PER_FRAME];
+typedef struct
+{
+    int16_t audio[2 * SAMPLES_PER_FRAME]; // stereo, interleaved
+    int nevents;
+    sal_event_t events[SAL_MAX_EVENTS];
+} SoundSlot;
+// The first in SCRATCH_X, which core1's stack leaves unused (CMakeLists.txt),
+// the others on the heap: nullptr when there is no sound.
+static SoundSlot __scratch_x("sound") soundSlot0;
+static SoundSlot *soundSlots[SOUND_SLOTS];
 static volatile uint32_t soundPosted = 0, soundDone = 0;
 static uint32_t soundPushed = 0; // core0's own
+
+// The settings menu can have the slots on the heap, 7 KB: on a board without
+// PSRAM the running set may have taken nearly all there is. Only while core1 is
+// idle (waitSound()).
+static void freeSoundSlots()
+{
+    for (int i = SOUND_SLOTS - 1; i > 0; i--)
+        free(soundSlots[i]);
+    memset(soundSlots, 0, sizeof(soundSlots));
+}
+
+static void takeSoundSlots()
+{
+    for (int i = 1; i < SOUND_SLOTS; i++)
+        soundSlots[i] = (SoundSlot *)__real_malloc(sizeof(SoundSlot));
+    if (soundSlots[1] && soundSlots[2])
+    {
+        soundSlots[0] = &soundSlot0;
+        return;
+    }
+    freeSoundSlots();
+    printf("No memory for the sound\n");
+}
 
 #if SAL_FRAME_STATS
 static void statsStartCounter();
@@ -1173,7 +1335,7 @@ static void __not_in_flash_func(soundTask)()
         return;
     __dmb();
     const int slot = done % SOUND_SLOTS;
-    sal_sound_frame(core1Events[slot], core1Nevents[slot], core1Audio[slot], SAMPLES_PER_FRAME);
+    sal_sound_frame(soundSlots[slot]->events, soundSlots[slot]->nevents, soundSlots[slot]->audio, SAMPLES_PER_FRAME);
     __dmb();
     soundDone = done + 1;
 }
@@ -1216,11 +1378,10 @@ static void __not_in_flash_func(postSound)(const sal_event_t *events, int n)
         waitSoundDone(soundPushed + 1);
         soundPushed++;
     }
-    const int slot = soundPosted % SOUND_SLOTS;
-    sal_event_t *dst = core1Events[slot];
+    SoundSlot &slot = *soundSlots[soundPosted % SOUND_SLOTS];
     for (int i = 0; i < n; i++)
-        dst[i] = events[i];
-    core1Nevents[slot] = n;
+        slot.events[i] = events[i];
+    slot.nevents = n;
     __dmb();
     soundPosted = soundPosted + 1;
 }
@@ -1234,7 +1395,7 @@ static const int16_t *__not_in_flash_func(core1SoundToPush)()
     waitSoundDone(soundPushed + 1);
     if (!soundOnCore1)
         return nullptr;
-    const int16_t *audio = core1Audio[soundPushed % SOUND_SLOTS];
+    const int16_t *audio = soundSlots[soundPushed % SOUND_SLOTS]->audio;
     soundPushed++;
     return audio;
 }
@@ -1244,12 +1405,14 @@ static void __not_in_flash_func(makeSound)()
 {
     const sal_event_t *events;
     const int n = sal_take_events(&events);
+    if (!soundSlots[0])
+        return;
     if (soundOnCore1)
     {
         postSound(events, n);
         return;
     }
-    sal_sound_frame(events, n, audioBuf, SAMPLES_PER_FRAME);
+    sal_sound_frame(events, n, soundSlots[0]->audio, SAMPLES_PER_FRAME);
     audioPending = true;
 }
 
@@ -1265,7 +1428,7 @@ static void __not_in_flash_func(pushFrameSound)()
     }
     if (audioPending)
     {
-        pushAudio(audioBuf, SAMPLES_PER_FRAME);
+        pushAudio(soundSlots[0]->audio, SAMPLES_PER_FRAME);
         audioPending = false;
     }
 }
@@ -1346,22 +1509,56 @@ static void statsAdd(uint32_t emu, uint32_t draw)
 
 static uint32_t lastDrawUs = 0;
 
-static void paintBorders()
+static void paintBorders(int w, int h)
 {
     const uint16_t black = rgb(0, 0, 0);
-    for (int y = 0; y < SCREENHEIGHT; y++)
+    const int left = (fbWidth - w) / 2, top = (fbHeight - h) / 2;
+    for (int y = 0; y < fbHeight; y++)
     {
         uint16_t *dst = fbLine(y);
-        if (y < PIC_Y || y >= PIC_Y + SAL_H)
+        if (y < top || y >= top + h)
         {
-            for (int x = 0; x < SCREENWIDTH; x++)
+            for (int x = 0; x < fbWidth; x++)
                 dst[x] = black;
             continue;
         }
-        for (int x = 0; x < PIC_X; x++)
+        for (int x = 0; x < left; x++)
             dst[x] = black;
-        for (int x = PIC_X + SAL_W; x < SCREENWIDTH; x++)
+        for (int x = left + w; x < fbWidth; x++)
             dst[x] = black;
+    }
+}
+
+// The picture of a game made for a monitor on its side, a few of its rows at a
+// time. On the tall canvas (Tate mode off) it is turned upright: its row y is
+// the canvas's column 223 - y, its column x the row x. A column takes the whole
+// height of the screen, so unlike a band of rows it cannot stay ahead of the
+// display. On the normal canvas (Tate mode Bottom right) it is turned by 180
+// degrees, from its last row to its first, which stays ahead.
+static void __not_in_flash_func(presentTurned)()
+{
+    const bool upright = fbWidth == TALL_W;
+    for (int n = 0; n < SAL_H; n += TURN_BAND)
+    {
+        const int y = upright ? n : SAL_H - TURN_BAND - n;
+        sal_render_rows(turnBuf, SAL_W, y, y + TURN_BAND);
+        if (upright)
+        {
+            uint16_t *dst = fbLine(0) + (TALL_W - SAL_H) / 2 + SAL_H - 1 - y;
+            for (int x = 0; x < SAL_W; x++, dst += TALL_W)
+                for (int i = 0; i < TURN_BAND; i++)
+                    dst[-i] = turnBuf[i * SAL_W + x];
+        }
+        else
+            for (int i = 0; i < TURN_BAND; i++)
+            {
+                const uint16_t *src = turnBuf + i * SAL_W;
+                uint16_t *dst = fbLine(PIC_Y + SAL_H - 1 - (y + i)) + PIC_X + SAL_W;
+                for (int x = 0; x < SAL_W; x++)
+                    *--dst = *src++;
+            }
+        if (n + TURN_BAND == DRAW_BAND)
+            pushFrameSound();
     }
 }
 
@@ -1375,9 +1572,19 @@ static void __noinline __not_in_flash_func(presentFrame)()
     const uint64_t t0 = Frens::time_us();
     const bool showFps = settings.flags.displayFrameRate;
 
+    // A game made for a monitor on its side: 0 upright; 1, for a monitor turned
+    // clockwise, the picture as the machine makes it (TwinBee is MAME's ROT90;
+    // pico-1943's game is ROT270, and its 1 and 2 are the other way round);
+    // 2 the same turned 180 degrees, for a monitor turned the other way.
+    const int tate = sal_vertical() ? settings.flags.tateMode : 1;
+    if (setTallCanvas(tate == 0))
+        bordersValid = false;
     if (!bordersValid || (fpsShown && !showFps))
     {
-        paintBorders();
+        if (tate == 0)
+            paintBorders(SAL_H, SAL_W);
+        else
+            paintBorders(SAL_W, SAL_H);
         bordersValid = true;
         skipDraw = false;
     }
@@ -1388,7 +1595,9 @@ static void __noinline __not_in_flash_func(presentFrame)()
         // In bands of rows, each complete (characters and sprites) before the
         // display, which started scanning the picture at the pace, reaches
         // it: a band is drawn in a third of the time its rows take to show.
-        for (int y = 0; y < SAL_H; y += DRAW_BAND)
+        if (tate != 1)
+            presentTurned();
+        for (int y = tate != 1 ? SAL_H : 0; y < SAL_H; y += DRAW_BAND)
         {
 #if FRENS_LCD
             sal_render_rows(bandBuf, SAL_W, y, y + DRAW_BAND);
@@ -1412,15 +1621,22 @@ static void __noinline __not_in_flash_func(presentFrame)()
     if (showFps)
     {
         char s[3] = {(char)('0' + (fps / 10) % 10), (char)('0' + fps % 10), 0};
-        overlayText(1, 1, s, rgb(255, 255, 255), rgb(0, 0, 0)); // in the left border
+        // in the left border: 32 pixels wide, 16 on the tall canvas
+        overlayText(tate == 0 ? 0 : 1, 1, s, rgb(255, 255, 255), rgb(0, 0, 0));
 
         // Below it, "R" and the HSTX auto-resyncs since boot, so a display
         // glitch shows, as in the other emulators. It must stay in the border:
         // text over the picture is drawn after the beam has passed and is
         // overwritten by the next frame's band before it shows. The border is
         // four cells wide, so the count moves to column 0 at 100 and stops at
-        // 999; the serial log gives the exact total with each resync.
+        // 999; the serial log gives the exact total with each resync. The tall
+        // canvas has no room for it.
 #if FRENS_HDMI // the LCD (FRENS_LCD) has no resyncs
+        if (tate == 0)
+        {
+            lastDrawUs = (uint32_t)(Frens::time_us() - t0);
+            return;
+        }
         int n = get_video_output_resync_count();
         if (n > 999)
             n = 999;
@@ -1651,8 +1867,10 @@ static void processPerFrame()
         waitSound(); // core1 idle: Reset Game resets the sound board from here
         audioPending = false;
         g_settings_visibility = state != State::Game ? visibilityList
-                                : navailable > 1     ? visibilityQuit
-                                                     : visibilityOnly;
+                                : navailable > 1     ? visibilityQuit[sal_vertical()]
+                                                     : visibilityOnly[sal_vertical()];
+        menuCanvas();
+        freeSoundSlots(); // the menu may need the memory
         int rval = showSettingsMenu(true);
 
         // menu.cpp saves only down the SAVE path; `settings` only ever holds
@@ -1660,6 +1878,7 @@ static void processPerFrame()
         FrensSettings::savesettings();
         scaleMode8_7_ = Frens::applyScreenMode(settings.screenMode);
         Frens::setVolume(settings.volumeLevel);
+        takeSoundSlots();
 
         // Without a set there is nothing to return to. Reboot, so a set just
         // copied onto the card in USB drive mode is picked up.
@@ -1717,10 +1936,12 @@ static void processPerFrame()
     }
     case State::Chooser:
     {
-        // silence: pushed as audioBuf, core1 making nothing
-        memset(audioBuf, 0, sizeof(audioBuf));
-        if (!soundOnCore1)
+        // silence, core1 making nothing
+        if (!soundOnCore1 && soundSlots[0])
+        {
+            memset(soundSlots[0]->audio, 0, sizeof(soundSlots[0]->audio));
             audioPending = true;
+        }
         const int set = carouselFrame(carousel, carouselButtons(p1));
         if (set >= 0)
         {
@@ -1806,8 +2027,12 @@ int main()
         // create it, so make it (FR_EXIST later on is fine) and load again.
         f_mkdir("/roms");
         f_mkdir(ROMROOT);
-        f_mkdir(ROMROOT "/SALAMAND");
-        f_mkdir(ROMROOT "/LIFEFRCE");
+        for (int s = 0; s < SAL_SET_COUNT; s++)
+        {
+            char dir[48];
+            setDir(s, dir, sizeof(dir));
+            f_mkdir(dir);
+        }
         FrensSettings::loadsettings();
     }
     // All arcade games share /settings_ARC.dat and with it currentDir. Keep it
@@ -1829,6 +2054,7 @@ int main()
 
     video_output_set_background_task(soundTask);
     soundOnCore1 = true;
+    takeSoundSlots();
     printf("Sound board on core1\n");
 
     openFlashStore(); // without a card initAll() did not; the sets in it still play

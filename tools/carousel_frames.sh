@@ -5,7 +5,7 @@
 #
 #   tools/carousel_frames.sh <romroot> <outdir>
 #
-# <romroot> holds the folders SALAMAND and LIFEFRCE as on the SD card. The
+# <romroot> holds the folders of the games as on the SD card. The
 # host harness runs each game to its title screen, the frame
 # tools/carousel.txt names, into <outdir>/<game>/; then
 # pico_shared/tools/mkcarousel.py scales them to the carousel's pictures.
@@ -27,6 +27,21 @@ shot() {
     echo "$set frame $frame"
 }
 shot salamand salamand 560
-shot lifefrce lifefrce 560
+shot lifefrce lifefrce 560 --variant 1 # Japan
+shot nemesis nemesis 960
+shot gradius gradius 1560
+shot twinbee twinbee 1920 --upright
+shot gwarrior gwarrior 2040
+
+# Black Panther's picture is the one SolverTwins made: kept from carousel_art.c
+mkdir -p "$out/blkpnthr"
+python3 - "$out/blkpnthr/kept.ppm" << 'EOF'
+import re, sys
+art = re.search(r"carousel_blkpnthr_555\[\d+\] = \{(.*?)\};", open("carousel_art.c").read(), re.S)
+w, h, *px = (int(v, 0) for v in re.findall(r"\w+", art.group(1)))
+with open(sys.argv[1], "wb") as f:
+    f.write(b"P6\n%d %d\n255\n" % (w, h))
+    f.write(bytes((c >> s & 31) * 255 // 31 for c in px[: w * h] for s in (10, 5, 0)))
+EOF
 
 python3 pico_shared/tools/mkcarousel.py tools/carousel.txt "$out" .

@@ -53,7 +53,7 @@ static sal_flash_t fl;
 static int opened;
 static int nslots;
 static uint32_t part_ofs[SAL_P_COUNT], data_size, slot_size;
-static int8_t checked[2]; /* 0 not yet, 1 good, -1 bad */
+static int8_t checked[SAL_SET_COUNT]; /* 0 not yet, 1 good, -1 bad */
 
 /* the parts' offsets in a slot, and the sizes of its data and of the slot */
 static void layout(void)
@@ -86,9 +86,9 @@ void sal_store_open(const sal_flash_t *flash)
     fl = *flash;
     layout();
     nslots = (int)(fl.size / slot_size);
-    if (nslots > 2)
-        nslots = 2;
-    checked[0] = checked[1] = 0;
+    if (nslots > SAL_SET_COUNT)
+        nslots = SAL_SET_COUNT;
+    memset(checked, 0, sizeof(checked));
     opened = 1;
 }
 
@@ -108,10 +108,10 @@ int sal_store_slots(void)
     return opened ? nslots : 0;
 }
 
-/* the slot a set goes to: its own with two slots, else the only one */
+/* the slot a set goes to: its own with a slot for each, else shared */
 static int slot_of(sal_set_id_t set)
 {
-    return nslots >= 2 ? (int)set : 0;
+    return (int)set % nslots;
 }
 
 static int slot_good(int k)

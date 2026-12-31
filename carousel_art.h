@@ -11,12 +11,22 @@ extern const uint16_t carousel_salamand_555[];
 extern const uint16_t carousel_salamand_444[];
 extern const uint16_t carousel_lifefrce_555[];
 extern const uint16_t carousel_lifefrce_444[];
+extern const uint16_t carousel_nemesis_555[];
+extern const uint16_t carousel_nemesis_444[];
+extern const uint16_t carousel_gradius_555[];
+extern const uint16_t carousel_gradius_444[];
+extern const uint16_t carousel_twinbee_555[];
+extern const uint16_t carousel_twinbee_444[];
+extern const uint16_t carousel_gwarrior_555[];
+extern const uint16_t carousel_gwarrior_444[];
+extern const uint16_t carousel_blkpnthr_555[];
+extern const uint16_t carousel_blkpnthr_444[];
 #ifdef __cplusplus
 }
 #endif
 
 // The pictures in the order of the spec, the port's set table: CAROUSEL_ART_TABLE(CAROUSEL_PIC)
-#define CAROUSEL_ART_TABLE(P) P(salamand), P(lifefrce)
-#define CAROUSEL_ART_COUNT 2
+#define CAROUSEL_ART_TABLE(P) P(salamand), P(lifefrce), P(nemesis), P(gradius), P(twinbee), P(gwarrior), P(blkpnthr)
+#define CAROUSEL_ART_COUNT 7
 
 #endif

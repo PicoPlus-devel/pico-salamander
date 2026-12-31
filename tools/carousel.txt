@@ -5,3 +5,8 @@
 # name     frame                        x0  y0   x1   y1  [vertical]
 salamand   salamand/frame_00560.ppm     32   8  288  232
 lifefrce   lifefrce/frame_00560.ppm     32   8  288  232
+nemesis    nemesis/frame_00960.ppm      32   8  288  232
+gradius    gradius/frame_01560.ppm      32   8  288  232
+twinbee    twinbee/frame_01920.ppm       0   0  224  256  vertical
+gwarrior   gwarrior/frame_02040.ppm     32   8  288  232
+blkpnthr   blkpnthr/kept.ppm             0   0  128   96

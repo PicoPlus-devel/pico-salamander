@@ -4,10 +4,10 @@
 salamand/sal_sets.c is the single source of truth for the ROM sets: for each
 game the folder, the MAME set, its versions in the order they are preferred,
 and the files with their sizes and CRC32s. updateAll installs one version per
-game, the first: Salamander version D (salamand) and Lifeforce US (lifefrce).
-Lifeforce is a clone of salamand in MAME, so its zips are the parent's (a
-merged salamand.zip, which the download database provides, holds lifefrce as
-well) and then its own.
+game, the first: Salamander version D (salamand), Lifeforce US (lifefrce),
+Nemesis (nemesis) and so on. Lifeforce is a clone of salamand in MAME and
+Gradius one of nemesis, so their zips are the parent's (a merged zip, which the
+download database provides, holds its clones as well) and then their own.
 
     tools/mkupdateall.py ../pico-bootLoader/updateAll/updateAll.json
 
@@ -26,7 +26,10 @@ SETS_C = os.path.join(HERE, '..', 'salamand', 'sal_sets.c')
 ROMROOT = '/roms/arcade'
 
 # MAME's parent of a set, where sal_sets.c names a clone as a game's own set
-PARENT = {'lifefrce': 'salamand'}
+PARENT = {'lifefrce': 'salamand', 'gradius': 'nemesis'}
+
+# sets the download database does not have: updateAll would only report them
+NOT_OFFERED = {'blkpnthr'}
 
 
 def strings(s):
@@ -60,6 +63,8 @@ def parse_sets(path):
         # the first version's files: those of every version, and its own
         chosen = [(n, c, s) for n, c, s, var in tables[field('files')] if mask(var) & 1]
         v0 = variants[0]
+        if v0 in NOT_OFFERED:
+            continue
         parent = mameset if v0 != mameset else PARENT.get(v0)
         if parent:
             desc, zips = 'MAME %s (%s), a clone of %s' % (v0, vnames[0], parent), [parent + '.zip', v0 + '.zip']

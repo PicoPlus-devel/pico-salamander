@@ -91,6 +91,89 @@ static const sal_romfile_t files_lifefrce[] = {
     {"587-c01.10a", 0x09fe0632, 0x20000, SAL_R_PCM, 1, 0x00000, 0},
 };
 
+/* The boards of the same family (sal_board_t), from the same driver: Nemesis
+ * with its clone nemesisuk; Gradius, a clone of nemesis in MAME (gradius.zip),
+ * TwinBee and Galactic Warriors, whose program, sound program and waveforms
+ * are the same files; and Black Panther. The data ROMs of the last three
+ * GX400 games, at 80000 on the board, are at 40000 of the image. */
+#define V_N 0x01  /* nemesis */
+#define V_UK 0x02 /* nemesisuk */
+
+static const sal_romfile_t files_nemesis[] = {
+    /* the main CPU */
+    {"456-d01.12a", 0x35ff1aaa, 0x8000, SAL_R_MAIN, 2, 0x00000, V_N},
+    {"456-d05.12c", 0x23155faa, 0x8000, SAL_R_MAIN, 2, 0x00001, V_N},
+    {"456-d02.13a", 0xac0cf163, 0x8000, SAL_R_MAIN, 2, 0x10000, V_N},
+    {"456-d06.13c", 0x023f22a9, 0x8000, SAL_R_MAIN, 2, 0x10001, V_N},
+    {"456-d03.14a", 0x8cefb25f, 0x8000, SAL_R_MAIN, 2, 0x20000, 0},
+    {"456-d07.14c", 0xd50b82cb, 0x8000, SAL_R_MAIN, 2, 0x20001, 0},
+    {"456-d04.15a", 0x9ca75592, 0x8000, SAL_R_MAIN, 2, 0x30000, V_N},
+    {"456-d08.15c", 0x03c0b7f5, 0x8000, SAL_R_MAIN, 2, 0x30001, V_N},
+    /* the sound CPU */
+    {"456-d09.9c", 0x26bf9636, 0x4000, SAL_R_SOUND, 1, 0x00000, 0},
+    /* the K005289's waveforms */
+    {"400-a01.fse", 0x5827b1e8, 0x100, SAL_R_PCM, 1, 0x00000, 0},
+    {"400-a02.fse", 0x2f44f970, 0x100, SAL_R_PCM, 1, 0x00100, 0},
+    /* the main CPU */
+    {"456-e01.12a", 0xe1993f91, 0x8000, SAL_R_MAIN, 2, 0x00000, V_UK},
+    {"456-e05.12c", 0xc9761c78, 0x8000, SAL_R_MAIN, 2, 0x00001, V_UK},
+    {"456-e02.13a", 0xf6169c4b, 0x8000, SAL_R_MAIN, 2, 0x10000, V_UK},
+    {"456-e06.13c", 0xaf58c548, 0x8000, SAL_R_MAIN, 2, 0x10001, V_UK},
+    {"456-e04.15a", 0x322423d0, 0x8000, SAL_R_MAIN, 2, 0x30000, V_UK},
+    {"456-e08.15c", 0xeb656266, 0x8000, SAL_R_MAIN, 2, 0x30001, V_UK},
+};
+
+static const sal_romfile_t files_gradius[] = {
+    /* the main CPU */
+    {"400-a06.15l", 0xb99d8cff, 0x8000, SAL_R_MAIN, 2, 0x00000, 0},
+    {"400-a04.10l", 0xd02c9552, 0x8000, SAL_R_MAIN, 2, 0x00001, 0},
+    {"456-a07.17l", 0x92df792c, 0x20000, SAL_R_MAIN, 2, 0x40000, 0},
+    {"456-a05.12l", 0x5cafb263, 0x20000, SAL_R_MAIN, 2, 0x40001, 0},
+    /* the sound CPU */
+    {"400-e03.5l", 0xa5a8e57d, 0x2000, SAL_R_SOUND, 1, 0x00000, 0},
+    /* the K005289's waveforms */
+    {"400-a01.fse", 0x5827b1e8, 0x100, SAL_R_PCM, 1, 0x00000, 0},
+    {"400-a02.fse", 0x2f44f970, 0x100, SAL_R_PCM, 1, 0x00100, 0},
+};
+
+static const sal_romfile_t files_twinbee[] = {
+    /* the main CPU */
+    {"400-a06.15l", 0xb99d8cff, 0x8000, SAL_R_MAIN, 2, 0x00000, 0},
+    {"400-a04.10l", 0xd02c9552, 0x8000, SAL_R_MAIN, 2, 0x00001, 0},
+    {"412-a07.17l", 0xd93c5499, 0x20000, SAL_R_MAIN, 2, 0x40000, 0},
+    {"412-a05.12l", 0x2b357069, 0x20000, SAL_R_MAIN, 2, 0x40001, 0},
+    /* the sound CPU */
+    {"400-e03.5l", 0xa5a8e57d, 0x2000, SAL_R_SOUND, 1, 0x00000, 0},
+    /* the K005289's waveforms */
+    {"400-a01.fse", 0x5827b1e8, 0x100, SAL_R_PCM, 1, 0x00000, 0},
+    {"400-a02.fse", 0x2f44f970, 0x100, SAL_R_PCM, 1, 0x00100, 0},
+};
+
+static const sal_romfile_t files_gwarrior[] = {
+    /* the main CPU */
+    {"400-a06.15l", 0xb99d8cff, 0x8000, SAL_R_MAIN, 2, 0x00000, 0},
+    {"400-a04.10l", 0xd02c9552, 0x8000, SAL_R_MAIN, 2, 0x00001, 0},
+    {"578-a07.17l", 0x0aedacb5, 0x20000, SAL_R_MAIN, 2, 0x40000, 0},
+    {"578-a05.12l", 0x76240e2e, 0x20000, SAL_R_MAIN, 2, 0x40001, 0},
+    /* the sound CPU */
+    {"400-e03.5l", 0xa5a8e57d, 0x2000, SAL_R_SOUND, 1, 0x00000, 0},
+    /* the K005289's waveforms */
+    {"400-a01.fse", 0x5827b1e8, 0x100, SAL_R_PCM, 1, 0x00000, 0},
+    {"400-a02.fse", 0x2f44f970, 0x100, SAL_R_PCM, 1, 0x00100, 0},
+};
+
+static const sal_romfile_t files_blkpnthr[] = {
+    /* the main CPU */
+    {"604-f02.18b", 0x487bf8da, 0x10000, SAL_R_MAIN, 2, 0x00000, 0},
+    {"604-f05.18c", 0xb08f8ca2, 0x10000, SAL_R_MAIN, 2, 0x00001, 0},
+    {"604-c03.17b", 0x815bc3b0, 0x20000, SAL_R_MAIN, 2, 0x40000, 0},
+    {"604-c06.17c", 0x4af6bf7f, 0x20000, SAL_R_MAIN, 2, 0x40001, 0},
+    /* the sound CPU */
+    {"604-a08.11j", 0xaff88a2b, 0x8000, SAL_R_SOUND, 1, 0x00000, 0},
+    /* the samples */
+    {"604-a01.10a", 0xeceb64a6, 0x20000, SAL_R_PCM, 1, 0x00000, 0},
+};
+
 #define DIP_HELP(text) text ". Restarts the game"
 #define DIP(label, text, port, mask, names, values) {label, DIP_HELP(text), port, mask, N(values), names, values}
 
@@ -144,10 +227,42 @@ static const sal_dip_t dips_lifefrcej[] = {
     DIP("Service mode", "Test screens", SAL_DIP_IN0, 0x80, off_on_names, off_on_values),
 };
 
+static const char *const nem_lives_names[] = {"3", "4", "5", "7"};
+static const char *const twin_lives_names[] = {"2", "3", "4", "7"};
+static const char *const gw_lives_names[] = {"1", "2", "3", "7"};
+static const char *const nem_bonus_names[] = {"50k, every 100k", "30k", "50k", "100k"};
+static const char *const nemuk_bonus_names[] = {"20k, every 70k", "30k, every 80k", "20k", "30k"};
+static const char *const twin_bonus_names[] = {"20k 100k", "30k 120k", "40k 140k", "50k 160k"};
+static const char *const gw_bonus_names[] = {"30k 100k 200k 400k", "40k 120k 240k 480k", "50k 150k 300k 600k",
+                                             "100k 200k 400k 800k"};
+static const char *const bp_bonus_names[] = {"50k 100k", "20k 50k", "30k 70k", "80k 150k"};
+static const uint8_t test_values[] = {0x04, 0x00}; /* b2 of the third DIP, active low */
+static const char *const continue_names[] = {"OFF", "2 areas", "3 areas", "4 areas"};
+static const uint8_t continue_values[] = {0xc0, 0x80, 0x40, 0x00};
+
+#define DIPS_GX(name, lives, bonus, ...)                                                                    \
+    static const sal_dip_t dips_##name[] = {                                                                \
+        DIP("Coin A", "Coin slot 1", SAL_DIP_DSW0, 0x0f, coin_names, coin_a),                               \
+        DIP("Coin B", "Coin slot 2", SAL_DIP_DSW0, 0xf0, coin_names, coin_b),                               \
+        DIP("Lives", "Lives at start", SAL_DIP_DSW1, 0x03, lives, lives_values),                            \
+        DIP("Bonus life", "Extra lives", SAL_DIP_DSW1, 0x18, bonus, bonus_values),                          \
+        DIP("Difficulty", "Game difficulty", SAL_DIP_DSW1, 0x60, difficulty_names, difficulty_values),      \
+        DIP("Demo sounds", "Sound in attract", SAL_DIP_DSW1, 0x80, off_on_names, off_on_values),            \
+        __VA_ARGS__};
+#define DIP_TEST DIP("Service mode", "Test screens", SAL_DIP_IN0, 0x04, off_on_names, test_values)
+DIPS_GX(nemesis, nem_lives_names, nem_bonus_names, DIP_TEST)
+DIPS_GX(nemesisuk, salamand_lives_names, nemuk_bonus_names, DIP_TEST)
+DIPS_GX(gradius, nem_lives_names, nemuk_bonus_names, DIP_TEST)
+DIPS_GX(twinbee, twin_lives_names, twin_bonus_names, DIP_TEST)
+DIPS_GX(gwarrior, gw_lives_names, gw_bonus_names, DIP_TEST)
+DIPS_GX(blkpnthr, nem_lives_names, bp_bonus_names,
+        DIP("Continue", "Areas with continue", SAL_DIP_IN0, 0xc0, continue_names, continue_values))
+
 const sal_set_info_t sal_sets[SAL_SET_COUNT] = {
     [SAL_SET_SALAMAND] =
         {
             .title = "Salamander",
+            .dsw2 = 0xe0,
             .folder = "SALAMAND",
             .mameset = "salamand",
             .variant_set = {"salamand", "salamandj", "salamandt"},
@@ -163,6 +278,7 @@ const sal_set_info_t sal_sets[SAL_SET_COUNT] = {
     [SAL_SET_LIFEFRCE] =
         {
             .title = "Lifeforce",
+            .dsw2 = 0xe0,
             .folder = "LIFEFRCE",
             .mameset = "lifefrce",
             .variant_set = {"lifefrce", "lifefrcej"},
@@ -175,13 +291,105 @@ const sal_set_info_t sal_sets[SAL_SET_COUNT] = {
             .dips = {dips_salamand, dips_lifefrcej},
             .ndips = {N(dips_salamand), N(dips_lifefrcej)},
         },
+    [SAL_SET_NEMESIS] =
+        {
+            .title = "Nemesis",
+            .folder = "NEMESIS",
+            .mameset = "nemesis",
+            .variant_set = {"nemesis", "nemesisuk"},
+            .variant_name = {"ROM version", "World, ROM version"},
+            .nvariants = 2,
+            .board = SAL_BOARD_GX456,
+            .buttons = SAL_BUTTONS_GRADIUS,
+            .dsw2 = 0xff,
+            .files = files_nemesis,
+            .nfiles = N(files_nemesis),
+            .dsw0 = {0xff, 0xff},
+            .dsw1 = {0x5b, 0x5a},
+            .dips = {dips_nemesis, dips_nemesisuk},
+            .ndips = {N(dips_nemesis), N(dips_nemesisuk)},
+        },
+    [SAL_SET_GRADIUS] =
+        {
+            .title = "Gradius",
+            .folder = "GRADIUS",
+            .mameset = "gradius",
+            .variant_set = {"gradius"},
+            .variant_name = {"Japan, ROM version"},
+            .nvariants = 1,
+            .board = SAL_BOARD_GX400,
+            .workram = 1,
+            .buttons = SAL_BUTTONS_GRADIUS,
+            .dsw2 = 0xff,
+            .files = files_gradius,
+            .nfiles = N(files_gradius),
+            .dsw0 = {0xff},
+            .dsw1 = {0x53},
+            .dips = {dips_gradius},
+            .ndips = {N(dips_gradius)},
+        },
+    [SAL_SET_TWINBEE] =
+        {
+            .title = "TwinBee",
+            .folder = "TWINBEE",
+            .mameset = "twinbee",
+            .variant_set = {"twinbee"},
+            .variant_name = {"ROM version"},
+            .nvariants = 1,
+            .board = SAL_BOARD_GX400,
+            .vertical = 1,
+            .buttons = SAL_BUTTONS_TWO,
+            .dsw2 = 0xfd,
+            .files = files_twinbee,
+            .nfiles = N(files_twinbee),
+            .dsw0 = {0xff},
+            .dsw1 = {0x56},
+            .dips = {dips_twinbee},
+            .ndips = {N(dips_twinbee)},
+        },
+    [SAL_SET_GWARRIOR] =
+        {
+            .title = "Galactic Warriors",
+            .folder = "GWARRIOR",
+            .mameset = "gwarrior",
+            .variant_set = {"gwarrior"},
+            .variant_name = {"ROM version"},
+            .nvariants = 1,
+            .board = SAL_BOARD_GX400,
+            .buttons = SAL_BUTTONS_THREE,
+            .dsw2 = 0xfd,
+            .files = files_gwarrior,
+            .nfiles = N(files_gwarrior),
+            .dsw0 = {0xff},
+            .dsw1 = {0x5d},
+            .dips = {dips_gwarrior},
+            .ndips = {N(dips_gwarrior)},
+        },
+    [SAL_SET_BLKPNTHR] =
+        {
+            .title = "Black Panther",
+            .folder = "BLKPNTHR",
+            .mameset = "blkpnthr",
+            .variant_set = {"blkpnthr"},
+            .variant_name = {"Konami"},
+            .nvariants = 1,
+            .board = SAL_BOARD_GX604,
+            .buttons = SAL_BUTTONS_TWO,
+            .dsw2 = 0xa0,
+            .files = files_blkpnthr,
+            .nfiles = N(files_blkpnthr),
+            .dsw0 = {0xff},
+            .dsw1 = {0x53},
+            .dips = {dips_blkpnthr},
+            .ndips = {N(dips_blkpnthr)},
+        },
 };
 
 void sal_dip_defaults(sal_set_id_t set, int variant, uint8_t *ports)
 {
     ports[SAL_DIP_DSW0] = sal_sets[set].dsw0[variant];
     ports[SAL_DIP_DSW1] = sal_sets[set].dsw1[variant];
-    ports[SAL_DIP_IN0] = 0xe0; /* flip screen and service off, b6 unused: active low */
+    ports[SAL_DIP_IN0] = sal_sets[set].dsw2; /* flip screen and service off: active low */
 }
 
 int sal_dip_choice(const sal_dip_t *d, const uint8_t *ports)
