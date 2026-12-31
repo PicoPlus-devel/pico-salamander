@@ -33,8 +33,19 @@
 #define RATE_STEPS 8
 
 /* The tables read for every sample are in SRAM on the board. */
-static int16_t SAL_RAM_DATA tl_tab[YM_TL_TAB_LEN];
-static uint16_t SAL_RAM_DATA sin_tab[YM_SIN_LEN];
+static int16_t *tl_tab;
+static uint16_t *sin_tab;
+
+uint32_t ym2151_tables_size(void)
+{
+    return (YM_TL_TAB_LEN + YM_SIN_LEN) * 2;
+}
+
+void ym2151_tables(void *mem)
+{
+    tl_tab = (int16_t *)mem;
+    sin_tab = (uint16_t *)mem + YM_TL_TAB_LEN;
+}
 static uint32_t d1l_tab[16];
 
 static const uint8_t SAL_RAM_CONST eg_inc[19 * RATE_STEPS] = {
@@ -183,7 +194,6 @@ static const uint8_t lfo_noise_waveform[256] = {
 
 /* --- Tables ------------------------------------------------------------- */
 
-static int tables_done;
 
 /* The sine and attenuation tables, as the chip holds them (MAME's
  * init_tables), computed without libm: the attenuation table from 2^(-x/32)
@@ -244,9 +254,6 @@ static double log2_of(double v) /* v in (0, 1] */
 
 static void init_tables(void)
 {
-    if (tables_done)
-        return;
-    tables_done = 1;
     for (int x = 0; x < YM_TL_RES_LEN; x++)
     {
         /* m = 2^16 / 2^((x + 1) * (ENV_STEP / 4) / 8): 2^(16 - (x+1)/256) */

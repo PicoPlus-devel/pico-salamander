@@ -6,15 +6,14 @@
  * pad with four face buttons has them in the SNES button layout:
  *
  *   d-pad        joystick (8-way)
- *   Y            shoot (Salamander: shoot and missile)
- *   B            power-up
- *   A            missile in Lifeforce Japan, which has a third button
- *                (sal_pads_t.three_buttons); else shoot, as Y
+ *   Y            shoot; the missiles too, but in Lifeforce Japan
+ *   B            power-up (TwinBee: the bomb, Galactic Warriors: the weapon)
+ *   A            the third button: the missile alone in Lifeforce Japan,
+ *                Nemesis and Gradius, in Galactic Warriors the choice of the
+ *                weapon; else shoot, as Y
  *   X            as A
  *
- * Lifeforce Japan shoots with the cabinet's button 2 and takes the power-up
- * with button 1, the other versions the other way round (sal.h); the roles
- * above are the same in all of them.
+ * Which of the cabinet's buttons these are differs by set: sal_pads_t.buttons.
  *
  * A pad with two face buttons (NES) or a keyboard plays Y on its B and B on
  * its A, so that B shoots and A powers up; so does a pad with four in the NES
@@ -63,18 +62,15 @@ typedef struct
     int coin, coin2;
     int wait_release;
     uint32_t frame;
-    int three_buttons; /* Lifeforce Japan: buttons 1 and 2 swapped, A and X
-                          the third button, the missile, not shoot
-                          (sal_pads_three_buttons()); kept by sal_pads_reset */
+    int buttons; /* SAL_BUTTONS_* of the set (sal_pads_buttons()); kept by sal_pads_reset */
 } sal_pads_t;
 
 /* Clears the state; buttons held now count only once released (after the
  * settings menu, which returns with buttons still down). */
 void sal_pads_reset(sal_pads_t *s);
 
-/* Whether a set's variant has the third button (MAME's lifefrcej, Lifeforce
- * Japan), for sal_pads_t.three_buttons. */
-int sal_pads_three_buttons(int set, int variant);
+/* The SAL_BUTTONS_* of a set's variant, for sal_pads_t.buttons. */
+int sal_pads_buttons(int set, int variant);
 
 /* A pad's buttons by role (see above): as they are for a pad with four face
  * buttons in the SNES button layout (snes_layout), else B plays Y, A plays B

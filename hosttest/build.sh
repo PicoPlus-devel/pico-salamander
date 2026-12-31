@@ -36,6 +36,7 @@ CORE=(
   salamand/sal_sets.c
   salamand/sal_video.c
   salamand/sal_sound.c
+  salamand/sal_sound_gx.c
   salamand/sal_input.c
   salamand/ym2151.c
   salamand/k007232.c

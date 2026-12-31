@@ -19,11 +19,13 @@ void sal_pads_reset(sal_pads_t *s)
     s->wait_release = 1;
 }
 
-int sal_pads_three_buttons(int set, int variant)
+int sal_pads_buttons(int set, int variant)
 {
     /* by MAME's name, whatever the order of the variants */
-    return set == SAL_SET_LIFEFRCE && variant >= 0 && variant < sal_sets[set].nvariants &&
-           !strcmp(sal_sets[set].variant_set[variant], "lifefrcej");
+    if (set == SAL_SET_LIFEFRCE && variant >= 0 && variant < sal_sets[set].nvariants &&
+        !strcmp(sal_sets[set].variant_set[variant], "lifefrcej"))
+        return SAL_BUTTONS_LIFEFRCEJ;
+    return set >= 0 && set < SAL_SET_COUNT ? sal_sets[set].buttons : SAL_BUTTONS_TWO;
 }
 
 uint32_t sal_pads_roles(uint32_t pad, int snes_layout)
@@ -41,12 +43,17 @@ uint32_t sal_pads_roles(uint32_t pad, int snes_layout)
 }
 
 /* One player's buttons by role (sal_pads_roles()) to the cabinet's. */
-static uint32_t player(uint32_t pad, int rapid, int rapid_phase, int three_buttons)
+static uint32_t player(uint32_t pad, int rapid, int rapid_phase, int buttons)
 {
-    /* Lifeforce Japan (three_buttons) shoots with button 2 and takes the
-     * power-up with button 1; the others the other way round (see sal.h) */
-    const uint32_t shoot = three_buttons ? SAL_IN_B2 : SAL_IN_B1;
-    const uint32_t power = three_buttons ? SAL_IN_B1 : SAL_IN_B2;
+    /* the cabinet's button for shoot, the power-up and the third role, by
+     * SAL_BUTTONS_*: see sal.h */
+    static const uint8_t roles[][3] = {
+        [SAL_BUTTONS_TWO] = {SAL_IN_B1, SAL_IN_B2, SAL_IN_B1},
+        [SAL_BUTTONS_LIFEFRCEJ] = {SAL_IN_B2, SAL_IN_B1, SAL_IN_B3},
+        [SAL_BUTTONS_GRADIUS] = {SAL_IN_B3 | SAL_IN_B2, SAL_IN_B1, SAL_IN_B2},
+        [SAL_BUTTONS_THREE] = {SAL_IN_B1, SAL_IN_B2, SAL_IN_B3},
+    };
+    const uint32_t shoot = roles[buttons][0], power = roles[buttons][1], third = roles[buttons][2];
     uint32_t in = 0;
     if (pad & SAL_PAD_RIGHT)
         in |= SAL_IN_RIGHT;
@@ -62,7 +69,7 @@ static uint32_t player(uint32_t pad, int rapid, int rapid_phase, int three_butto
         in |= power;
     /* the third button: the missile, or shoot in the games without one */
     if (pad & (SAL_PAD_A | SAL_PAD_X))
-        in |= three_buttons ? SAL_IN_B3 : shoot;
+        in |= third;
     return in;
 }
 
@@ -135,7 +142,7 @@ uint32_t sal_pads_map(sal_pads_t *s, uint32_t p1, uint32_t p2, uint32_t g1, uint
      * may play A on another role, do not play */
     if (p1 & SAL_PAD_START)
         g1 &= ~(uint32_t)(SAL_PAD_A | SAL_PAD_B | SAL_PAD_X | SAL_PAD_Y);
-    in |= player(g1, rapid, rapid_phase, s->three_buttons);
-    in |= SAL_IN_P2(player(g2, rapid, rapid_phase, s->three_buttons));
+    in |= player(g1, rapid, rapid_phase, s->buttons);
+    in |= SAL_IN_P2(player(g2, rapid, rapid_phase, s->buttons));
     return in;
 }

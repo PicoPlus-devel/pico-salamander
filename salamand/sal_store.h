@@ -34,7 +34,7 @@ void sal_store_open(const sal_flash_t *flash);
 /* True when the store is open and holds a set. */
 int sal_store_room(void);
 
-/* The bytes a set takes, and the sets the store holds at once (0, 1 or 2). */
+/* The bytes a set takes, and the sets the store holds at once (0 when it is not open). */
 uint32_t sal_store_slot_size(void);
 int sal_store_slots(void);
 

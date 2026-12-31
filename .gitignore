@@ -14,11 +14,16 @@ releases_bl/
 *.bin
 *.hex
 
-# Salamander and Lifeforce ROM data. Copyright Konami - it must never be
+# The games' ROM data. Copyright Konami - it must never be
 # committed, in any form.
 /roms/
 *.zip
 587-*.*
+400-*.*
+412-*.*
+456-*.*
+578-*.*
+604-*.*
 *_27512.*
 *_27128.*
 *_tmm24256ap.*

@@ -1,6 +1,6 @@
 # pico-salamander
 
-**pico-salamander** is an emulator of the arcade games **Salamander** and **Lifeforce** (Konami, 1986) for RP2350-based microcontroller boards, with video and audio over HDMI. Besides HDMI, LCD screens are supported, starting with the [Fruit Jam Touch Deck](#fruit-jam-touch-deck) and the [PicoPocket handhelds](#picopocket-and-picopocket-royale). It emulates the original board (Konami GX587): the 68000 main CPU, its two scrolling layers of characters, its zoomable sprites and its palette, and the sound board with its Z80, the Yamaha YM2151 FM chip, the Konami K007232 PCM chip and the Sanyo VLM5030 speech chip. The emulation is based on the nemesis driver of [MAME](https://www.mamedev.org/), the 68000 core [Musashi](https://github.com/kstenerud/Musashi) and MAME's Z80, YM2151, K007232 and VLM5030 emulations.
+**pico-salamander** is an emulator of the arcade games **Salamander** and **Lifeforce** (Konami, 1986) and of five games on the boards of the same family, **Nemesis**, **Gradius**, **TwinBee**, **Galactic Warriors** and **Black Panther** (Konami, 1985-1987), for RP2350-based microcontroller boards, with video and audio over HDMI. Besides HDMI, LCD screens are supported, starting with the [Fruit Jam Touch Deck](#fruit-jam-touch-deck) and the [PicoPocket handhelds](#picopocket-and-picopocket-royale). It emulates the original boards (Konami GX587 for Salamander and Lifeforce, GX456 and GX400 for the games of 1985, GX604 for Black Panther): the 68000 main CPU, its two scrolling layers of characters, its zoomable sprites and its palette, and the sound board with its Z80 and the sound chips of each board: the Yamaha YM2151 FM chip, the Konami K007232 PCM chip and the Sanyo VLM5030 speech chip, or two AY-3-8910 chips and the Konami K005289 wavetable chip. The emulation is based on the nemesis driver of [MAME](https://www.mamedev.org/), the 68000 core [Musashi](https://github.com/kstenerud/Musashi) and MAME's emulations of the Z80 and of the sound chips.
 
 It runs on the [Adafruit Fruit Jam](https://www.adafruit.com/product/6200), the [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2?variant=42092668289107) or [Raspberry Pi Pico 2](https://www.adafruit.com/product/6006) with the Adafruit DVI breakout, the [Murmulator M2](https://murmulator.ru), the [Adafruit Feather RP2350 with HSTX Port](https://www.adafruit.com/product/6130), the [Olimex RP2040-PICO-PC](https://www.olimex.com/Products/MicroPython/PICO/RP2040-PICO-PC/) with a Pimoroni Pico Plus 2 or Raspberry Pi Pico 2, the [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3), and the [PCB for the Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero); see [Supported hardware](#supported-hardware).
 
@@ -21,7 +21,7 @@ It uses the same menu, display, audio and controller framework as this family of
 
 **The ROM sets are not included and must be supplied by the user.** They are copyright Konami and are not distributed with this project.
 
-**updateAll can download the ROM sets.** updateAll, the ROM set installer included in every release as `updateAll.exe` (Windows; a Python version for Linux and macOS is available in pico-bootLoader), downloads the two sets from a third-party database when they are not at hand and installs them on the SD card. The user remains responsible for holding the rights to the sets. See [Game data](#game-data).
+**updateAll can download the ROM sets.** updateAll, the ROM set installer included in every release as `updateAll.exe` (Windows; a Python version for Linux and macOS is available in pico-bootLoader), downloads the sets, except Black Panther, from a third-party database when they are not at hand and installs them on the SD card. The user remains responsible for holding the rights to the sets. See [Game data](#game-data).
 
 The emulator can also be started from [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader), where it appears in the Arcade category.
 
@@ -30,9 +30,9 @@ The emulator can also be started from [pico-bootLoader](https://github.com/PicoP
 ## Getting started
 
 1. **Flash the emulator.** Download the `.uf2` for your board from the [Releases](https://github.com/PicoPlus-devel/pico-salamander/releases) page; the possible configurations are listed under [Supported hardware](#supported-hardware), with the file name for each board and a link to the wiring instructions. Hold BOOTSEL, connect the board over USB, and copy the `.uf2` onto the `RP2350` drive that appears.
-2. **Prepare the SD card.** Format a microSD card as FAT32 (recommended) or exFAT. The board creates the folders `/roms/arcade/SALAMAND` and `/roms/arcade/LIFEFRCE` the first time it starts with the card inserted, and shows which files it is missing.
-3. **Copy the ROM sets.** Copy MAME's `salamand.zip` into `/roms/arcade/SALAMAND` and `lifefrce.zip` into `/roms/arcade/LIFEFRCE`, with a card reader or through [USB drive mode](#usb-drive-mode) from the screen that reports the missing files. One of the two games is enough. The ROM sets are not part of this project, and holding the rights to them is the user's responsibility; [Game data](#game-data) describes which versions are accepted and how the files are recognised, and how `updateAll`, included in every release, installs the sets from a Windows computer.
-4. **Play.** Insert the card and power on the board. With both sets on the card, a menu chooses the game; with one, that game starts. Press **SELECT** to insert a coin and **START** to play.
+2. **Prepare the SD card.** Format a microSD card as FAT32 (recommended) or exFAT. The board creates a folder for each game under `/roms/arcade`, such as `/roms/arcade/SALAMAND`, the first time it starts with the card inserted, and shows which files it is missing.
+3. **Copy the ROM sets.** Copy MAME's `salamand.zip` into `/roms/arcade/SALAMAND`, `lifefrce.zip` into `/roms/arcade/LIFEFRCE` and so on, with a card reader or through [USB drive mode](#usb-drive-mode) from the screen that reports the missing files. One game is enough. The ROM sets are not part of this project, and holding the rights to them is the user's responsibility; [Game data](#game-data) describes which versions are accepted and how the files are recognised, and how `updateAll`, included in every release, installs the sets from a Windows computer.
+4. **Play.** Insert the card and power on the board. With more than one set on the card, a menu chooses the game; with one, that game starts. Press **SELECT** to insert a coin and **START** to play.
 
 ***
 
@@ -78,15 +78,37 @@ The games as the emulator draws them. The pictures were captured with the [host 
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td><img width="240" alt="Title screen of Nemesis, over a picture of the ship in space" src="docs/screenshots/nemesis-title.png" /></td>
+    <td><img width="240" alt="Title screen of Gradius, with the bonus table" src="docs/screenshots/gradius-title.png" /></td>
+    <td><img width="240" alt="Title screen of Galactic Warriors" src="docs/screenshots/gwarrior-title.png" /></td>
+    <td><img width="160" alt="Title screen of TwinBee, over the sea of the first stage" src="docs/screenshots/twinbee-title.png" /></td>
+  </tr>
+  <tr>
+    <td><img width="240" alt="The first stage of Nemesis: the ship among enemies, with the power meter at the bottom" src="docs/screenshots/nemesis-stage1.png" /></td>
+    <td><img width="240" alt="The first stage of Gradius: the ship against a formation of enemies, with the power meter at the bottom" src="docs/screenshots/gradius-stage1.png" /></td>
+    <td><img width="240" alt="The first fight of Galactic Warriors: two robots on Mars" src="docs/screenshots/gwarrior-stage1.png" /></td>
+    <td><img width="160" alt="The first stage of TwinBee: the ship over the sea, with clouds and enemies" src="docs/screenshots/twinbee-stage1.png" /></td>
+  </tr>
+  <tr>
+    <td align="center">Nemesis</td>
+    <td align="center">Gradius</td>
+    <td align="center">Galactic Warriors</td>
+    <td align="center">TwinBee, upright</td>
+  </tr>
+</table>
+
 ***
 
 ## Status and limitations
 
 > [!NOTE]
-> This is work in progress. Both games run from attract mode through the stages with sound, at the speed of the original, but the emulation is not finished and is still being compared with MAME.
+> This is work in progress. Salamander and Lifeforce run from attract mode through the stages with sound, at the speed of the original, but the emulation is not finished and is still being compared with MAME. The other five games are new in v1.0. Black Panther has not been tested: no ROM set was at hand.
 
 Worth knowing before you start:
 
+- **Gradius, TwinBee and Galactic Warriors begin with a countdown** of about 20 seconds, as on the original board.
 - **No save states, and high scores are not kept.** A high score survives until the board is reset or powered off.
 - **The DIP switches start at MAME's defaults**: 1 coin for 1 credit, 3 lives, normal difficulty, demo sounds on, upright cabinet. They can be changed in the settings menu; see [DIP switches](#dip-switches). The flip screen and cabinet switches are not offered, because the flipped picture of a cocktail cabinet is not emulated.
 - Development and testing take place on the Adafruit Fruit Jam. The other supported boards are built by the release workflow but need more testing. Running without PSRAM has been tested on a plain Raspberry Pi Pico 2 (HW_CONFIG 2) and on the Fruit Jam with the *Disable PSRAM* setting.
@@ -95,38 +117,43 @@ Worth knowing before you start:
 
 ## Game data
 
-Two MAME sets are supported, each in its own folder on the SD card:
+Seven games are supported, each in its own folder on the SD card:
 
 | Game | MAME set | SD card folder |
 | --- | --- | --- |
 | Salamander | `salamand`, or one of its clones `salamandj`, `salamandt` | `/roms/arcade/SALAMAND` |
 | Lifeforce | `lifefrce` or `lifefrcej` | `/roms/arcade/LIFEFRCE` |
+| Nemesis | `nemesis` or `nemesisuk` | `/roms/arcade/NEMESIS` |
+| Gradius | `gradius` | `/roms/arcade/GRADIUS` |
+| TwinBee | `twinbee` | `/roms/arcade/TWINBEE` |
+| Galactic Warriors | `gwarrior` | `/roms/arcade/GWARRIOR` |
+| Black Panther | `blkpnthr` | `/roms/arcade/BLKPNTHR` |
 
-The versions of Salamander differ in the two program ROMs of the main CPU (and, for the Tecfri licence, in the sound ROM and the way the data is split over ROMs). The first complete one is used, in this order: `salamand` (version D), `salamandj` (version J), `salamandt` (Tecfri licence). Lifeforce is tried as `lifefrce` (US) first, then `lifefrcej` (Japan), the version with the power meter and three buttons. A set takes about 690 KB.
+The versions of Salamander differ in the two program ROMs of the main CPU (and, for the Tecfri licence, in the sound ROM and the way the data is split over ROMs). The first complete one is used, in this order: `salamand` (version D), `salamandj` (version J), `salamandt` (Tecfri licence). Lifeforce is tried as `lifefrce` (US) first, then `lifefrcej` (Japan), the version with the power meter and three buttons. Nemesis is tried as `nemesis` first, then `nemesisuk` (World). Nemesis, Gradius and TwinBee are the versions on ROMs; those of Konami's Bubble System (`gradiusb`, `twinbeeb`) are not supported. A set takes 270 to 690 KB.
 
 Copy the sets to their folders in either form:
 
-- **The zip as it is**: `salamand.zip` and `lifefrce.zip`. Merged, split and non-merged sets all work. In MAME's merged `salamand.zip` the clones are in subfolders of the archive; they are found there. In MAME, Lifeforce is a clone of Salamander: a split `lifefrce.zip` holds only the files that differ and needs `salamand.zip` in the same folder for the rest, and MAME's merged `salamand.zip` holds Lifeforce as well, so it can be copied to both folders.
+- **The zip as it is**: `salamand.zip`, `lifefrce.zip`, `nemesis.zip` and so on. Merged, split and non-merged sets all work. In MAME's merged `salamand.zip` the clones are in subfolders of the archive; they are found there. In MAME, Lifeforce is a clone of Salamander: a split `lifefrce.zip` holds only the files that differ and needs `salamand.zip` in the same folder for the rest, and MAME's merged `salamand.zip` holds Lifeforce as well, so it can be copied to both folders. In the same way Gradius is a clone of Nemesis: MAME's merged `nemesis.zip` holds both, and a split `gradius.zip` needs `nemesis.zip` in the same folder.
 - **The files, unzipped.** Subfolders named after the set or its clones (`salamand`, `salamandj`, ...), which unzipping commonly produces, are searched as well.
 
-Files are recognised by their size and CRC32, so a corrupt or different file is never loaded, and their names do not matter. Unzipped files under their MAME names, as updateAll installs them, are found faster: their CRC32 is checked when the game is started rather than when the board starts. The board creates the two folders on first start.
+Files are recognised by their size and CRC32, so a corrupt or different file is never loaded, and their names do not matter. Unzipped files under their MAME names, as updateAll installs them, are found faster: their CRC32 is checked when the game is started rather than when the board starts. The board creates the folders on first start.
 
-**updateAll installs the sets.** `updateAll.exe`, a program for Windows 10 and 11, is included in every release of pico-salamander, among the files at the end of the release page. It runs on a computer with the SD card inserted: it takes `salamand.zip` and `lifefrce.zip` from a folder of your choice, or downloads them when they are not there, and writes the sets, unzipped, into `/roms/arcade/SALAMAND` and `/roms/arcade/LIFEFRCE`. It installs Salamander version D, `salamand`, and Lifeforce US, `lifefrce`, both from a merged `salamand.zip`, or Lifeforce from `lifefrce.zip` together with a split `salamand.zip`. It is a single file and needs no installation. The program is not signed, so Windows may show "Windows protected your PC" the first time it is started; select **More info**, then **Run anyway**.
+**updateAll installs the sets.** `updateAll.exe`, a program for Windows 10 and 11, is included in every release of pico-salamander, among the files at the end of the release page. It runs on a computer with the SD card inserted: it takes the zips from a folder of your choice, or downloads them when they are not there, and writes the sets, unzipped, into their folders under `/roms/arcade`. It installs Salamander version D, `salamand`, and Lifeforce US, `lifefrce`, both from a merged `salamand.zip`, or Lifeforce from `lifefrce.zip` together with a split `salamand.zip`; and `nemesis`, `gradius`, `twinbee` and `gwarrior`. Black Panther is not installed, because the database does not have its set: copy `blkpnthr.zip` to its folder by hand. It is a single file and needs no installation. The program is not signed, so Windows may show "Windows protected your PC" the first time it is started; select **More info**, then **Run anyway**.
 
 1. Start `updateAll.exe`. It selects a removable drive by itself; under **SD card**, check that it is the card, or choose another.
 2. Under **Zip folder**, choose the folder with the MAME zips you already have, if any.
-3. Untick the sets that are not wanted. updateAll also installs the sets of other applications of this family, such as pico-galagino and pico-outrun; pico-salamander needs only the sets **Salamander** and **Lifeforce**, or one of them. The **Status** column shows which sets are already complete on the card.
+3. Untick the sets that are not wanted. updateAll also installs the sets of other applications of this family, such as pico-galagino and pico-outrun; pico-salamander needs only the sets of the games you want to play: **Salamander**, **Lifeforce**, **Nemesis**, **Gradius**, **TwinBee** and **Galactic Warriors**. The **Status** column shows which sets are already complete on the card.
 4. Select **Install**.
 
 By default, zips that are not in the zip folder are downloaded from [ArcadeROMsDB_MiSTer](https://github.com/zakk4223/ArcadeROMsDB_MiSTer), a third-party database that is not part of this project. The user is responsible for holding the rights to the ROM sets, whether they are supplied as zips or downloaded. To use only your own zips, untick **Download missing files**.
 
 updateAll is maintained in [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader), whose SD-card archive carries it as well. The same installer is also available there as a Python script, `updateAll.py`, for Linux and macOS, and as a PowerShell script, `updateAll.ps1`. The [updateAll README](https://github.com/PicoPlus-devel/pico-bootLoader/blob/main/updateAll/README.md) describes all three and their options.
 
-When both games are on the card, the board starts with a carousel of the two: the title screen of each game, with its name and version to the right of it, the selected one in colour. **UP** and **DOWN** select a game, **A** or **START** starts it, and **SELECT** opens the settings menu. The bottom line shows the buttons with the names they have on the connected controller, such as O on a DualShock 4. With **Pictures in list** turned off in the settings menu, the carousel is a list of names only. The carousel opens on the game played last and waits until a game is chosen. *Quit game* in the settings menu returns to the carousel. When pico-bootLoader's attract mode starts the emulator, the selection moves between the two games and stops on a randomly chosen one, which blinks and then starts. Any button stops it.
+When more than one game is on the card, the board starts with a carousel of the games: the title screen of each game, with its name and version to the right of it, the selected one in colour. **UP** and **DOWN** select a game, **A** or **START** starts it, and **SELECT** opens the settings menu. The bottom line shows the buttons with the names they have on the connected controller, such as O on a DualShock 4. With **Pictures in list** turned off in the settings menu, the carousel is a list of names only. The carousel opens on the game played last and waits until a game is chosen. *Quit game* in the settings menu returns to the carousel. When pico-bootLoader's attract mode starts the emulator, the selection moves through the games and stops on a randomly chosen one, which blinks and then starts. Any button stops it.
 
 When no set is complete, the board shows a screen that names the missing files. **SELECT** opens the settings menu from that screen; its *USB drive mode* shows the SD card on a computer, so the ROM sets can be copied to it without removing the card. After leaving the menu, the board restarts and looks for the sets again.
 
-**Boards without PSRAM.** The game's data does not fit in the internal SRAM of the RP2350. On boards with PSRAM (for example the Adafruit Fruit Jam) it is built there each time a game starts. On boards without PSRAM, it is copied into the flash memory of the board, after the program, the first time a game is started: the board shows a notice, restarts, copies the set with a dark screen and a blinking LED, and starts the game. This takes a few seconds. Later starts use the copy and do not need the SD card. A copy takes 704 KB of flash. When the flash has room for both games, both are kept; otherwise starting the other game replaces the copy. An application started from pico-bootLoader can overwrite the copy, which is then made again the next time the game starts.
+**Boards without PSRAM.** The game's data does not fit in the internal SRAM of the RP2350. On boards with PSRAM (for example the Adafruit Fruit Jam) it is built there each time a game starts. On boards without PSRAM, it is copied into the flash memory of the board, after the program, the first time a game is started: the board shows a notice, restarts, copies the set with a dark screen and a blinking LED, and starts the game. This takes a few seconds. Later starts use the copy and do not need the SD card. A copy takes 704 KB of flash. The flash keeps as many copies as fit: all seven with 8 MB of flash or more, four with 4 MB, and three with 4 MB when the emulator is started from pico-bootLoader. With fewer copies than games, some games share a place, and starting one replaces the copy of the other. An application started from pico-bootLoader can overwrite the copy, which is then made again the next time the game starts.
 
 ***
 
@@ -201,7 +228,7 @@ Gavin Knight ([DynaMight1124](https://github.com/DynaMight1124)) designed an NES
 
 The [Adafruit Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) is a 320 x 240 display that plugs onto the Fruit Jam and is used instead of a monitor. There is no HDMI output. Flash `picoSalamander_AdafruitFruitJamTouchDeck_arm_piousb.uf2` instead of the Fruit Jam binary.
 
-- The picture is shown as on a monitor, one pixel of the game to one pixel of the display.
+- The picture is shown as on a monitor, one pixel of the game to one pixel of the display. That of TwinBee is turned upright and scaled to the height of the display; see [TwinBee and Tate mode](#twinbee-and-tate-mode).
 - The settings menu does not offer the screen mode, the scanline type, *External Audio* or the overscan fix for the menus: the display has no scanlines and no overscan, and the sound always comes from the speaker or the headphone jack of the Fruit Jam.
 - The touch screen and the buttons of the Touch Deck are not used.
 - The USB-C port of the Fruit Jam appears on a computer as a serial port that carries the emulator's log messages, and in [USB drive mode](#usb-drive-mode) also as a drive.
@@ -217,11 +244,11 @@ The [Adafruit Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) 
 
 The [PicoPocket](https://github.com/Megazoids-Hut/PicoPocket) and the [PicoPocket Royale](https://github.com/Megazoids-Hut/PicoPocket-Royale) are handhelds by Megazoid's Hut, built around a Raspberry Pi Pico or Pico 2. They have a 320x240 display, a D-pad, four buttons, a speaker and a microSD card slot. The PicoPocket is also described on [Hackster.io](https://www.hackster.io/megazoid/picopocket-cb00f7). Both use the same file, `picoSalamander_PicoPocket_arm.uf2`. This emulator needs an RP2350, so it runs only on the Pico 2 versions of the handhelds.
 
-- **Controls:** the D-pad, A and B are the controller of player 1, with the buttons of a NES controller: **B** shoots and **A** takes the power-up; the separate missile button of Lifeforce (Japan) is not available. X (top left) is SELECT, which inserts a coin, and Y (top right) is START, so X + Y opens the settings menu.
+- **Controls:** the D-pad, A and B are the controller of player 1, with the buttons of a NES controller: **B** shoots and **A** takes the power-up; the third button of Lifeforce (Japan) and Galactic Warriors is not available. X (top left) is SELECT, which inserts a coin, and Y (top right) is START, so X + Y opens the settings menu.
 - **Picture:** as on the [Fruit Jam Touch Deck](#fruit-jam-touch-deck), and the settings menu leaves out the same entries. The display takes about 19 ms to receive a picture, so it shows about 52 pictures per second; the game itself keeps its full speed.
 - **Colors:** the display of the PicoPocket (2 inch) needs its colors inverted, the display of the PicoPocket Royale (2.8 inch) does not. Colors are not inverted by default. If the picture looks like a photographic negative, set **Invert Colors** in the settings menu to ON. The choice is stored in `/lcd.txt` on the SD card and applies to every emulator and to [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader). The file can also be written on a computer: the line `INVERT=1` inverts the colors, `INVERT=0` does not.
 - **Sound:** through the speaker, and on the PicoPocket Royale also through the headphone jack. *Volume* in the settings menu sets the level.
-- **No PSRAM:** a game is copied into the handheld's flash the first time it starts; see [Boards without PSRAM](#game-data). Both games fit in 4 MB of flash, also when the emulator is started from pico-bootLoader.
+- **No PSRAM:** a game is copied into the handheld's flash the first time it starts; see [Boards without PSRAM](#game-data). The 4 MB of flash hold four games, or three when the emulator is started from pico-bootLoader.
 
 ***
 
@@ -229,8 +256,8 @@ The [PicoPocket](https://github.com/Megazoids-Hut/PicoPocket) and the [PicoPocke
 
 The SD card holds the ROM sets and the settings, and is required. On a board without PSRAM, a game already copied into flash also starts without it, and its settings are then not remembered.
 
-1. **The ROM sets.** Format the card as FAT32 (recommended) or exFAT and copy the sets into `/roms/arcade/SALAMAND` and `/roms/arcade/LIFEFRCE`; see [Game data](#game-data). The folders are created automatically on first start.
-2. **Settings.** Screen mode, audio output and the other options of the settings menu are stored in `/settings_ARC.dat` in the root of the card and are remembered across restarts. The file is shared by all arcade games of this family. The game chosen last is kept in `/SAVES/SALAMANDER/LASTSET.TXT`, and the DIP switches of each game in `/SAVES/SALAMANDER/SALAMAND.DIP` and `/SAVES/SALAMANDER/LIFEFRCE.DIP`.
+1. **The ROM sets.** Format the card as FAT32 (recommended) or exFAT and copy the sets into their folders under `/roms/arcade`; see [Game data](#game-data). The folders are created automatically on first start.
+2. **Settings.** Screen mode, audio output and the other options of the settings menu are stored in `/settings_ARC.dat` in the root of the card and are remembered across restarts. The file is shared by all arcade games of this family. The game chosen last is kept in `/SAVES/SALAMANDER/LASTSET.TXT`, and the DIP switches of each game in a file of its own there, such as `/SAVES/SALAMANDER/SALAMAND.DIP`.
 
 There are no save files: the game has no save states, and high scores are not written to the card.
 
@@ -278,9 +305,9 @@ On the Fruit Jam with the [Touch Deck](#fruit-jam-touch-deck) (HW_CONFIG 19), th
 | Controller | What works |
 | --- | --- |
 | USB gamepad (XInput, DualShock 4 / DualSense, generic HID, 8BitDo) | Everything: moving, shooting, power-up, missile, Start and Coin, and the settings menu. The *Button Layout* setting chooses the buttons; see [In-game controls](#in-game-controls). The d-pad moves the ship. |
-| USB keyboard | Everything: the arrow keys move, **Z** shoots, **X** takes the power-up, **C** or **V** fires the missile of Lifeforce (Japan), and **V** shoots in the other games, **S** is Start and **A** is Coin. In the menus, Enter selects and Esc goes back. |
+| USB keyboard | Everything: the arrow keys move, **Z** shoots, **X** takes the power-up, **C** or **V** is the third button (see [In-game controls](#in-game-controls)), **S** is Start and **A** is Coin. In the menus, Enter selects and Esc goes back. |
 | SNES controller on the GPIO port | Everything; see [In-game controls](#in-game-controls). |
-| NES controller (USB or GPIO port) | Playable: **B** shoots, **A** takes the power-up. The NES controller has no third button, so the separate missile button of Lifeforce (Japan) is not available; in Salamander and in the US Lifeforce, the shoot button fires the missiles as well. |
+| NES controller (USB or GPIO port) | Playable: **B** shoots, **A** takes the power-up. The NES controller has no third button, so the missile button of Lifeforce (Japan) and the button of Galactic Warriors that chooses the weapon are not available; in the other games, the shoot button fires the missiles as well. |
 | Buttons of the PicoPocket handhelds | As the NES controller, for player 1. **X** (top left) is Select and **Y** (top right) is Start; see [PicoPocket and PicoPocket Royale](#picopocket-and-picopocket-royale). |
 | Wii Classic / SNES-Classic-mini pad (I2C port) | Everything, with the same button labels as the SNES controller. Player 1 only. |
 
@@ -292,18 +319,28 @@ See the [pico-infonesPlus README](https://github.com/PicoPlus-devel/pico-infones
 
 ## In-game controls
 
-Salamander has an eight-way joystick and two buttons for each player: the power-up, and shoot, which fires the missiles as well. Lifeforce (Japan) has a third button for the missiles and a power meter, as in Gradius.
+Salamander has an eight-way joystick and two buttons for each player: the power-up, and shoot, which fires the missiles as well. Lifeforce (Japan) has a third button for the missiles and a power meter, as in Gradius. Nemesis and Gradius have the same three buttons; here their shoot button fires the missiles as well, so that a controller with two buttons is enough, and the third button fires only the missiles.
 
-On a NES controller, **B** shoots and **A** takes the power-up. On a controller with four face buttons (SNES, Xbox, PlayStation, Wii Classic), the *Button Layout* setting in the settings menu chooses the buttons, as in pico-infonesPlus. **NES**, the default, uses them as a NES controller: the bottom button shoots, the right one takes the power-up and the left one fires the missile of Lifeforce (Japan), or shoots in the other games. **SNES** uses them as SNES games do: the left button shoots, the bottom one takes the power-up and the right one fires the missile of Lifeforce (Japan), or shoots in the other games. All arcade games share the setting.
+On a NES controller, **B** shoots and **A** takes the power-up. On a controller with four face buttons (SNES, Xbox, PlayStation, Wii Classic), the *Button Layout* setting in the settings menu chooses the buttons, as in pico-infonesPlus. **NES**, the default, uses them as a NES controller: the bottom button shoots, the right one takes the power-up and the left one is the third button. **SNES** uses them as SNES games do: the left button shoots, the bottom one takes the power-up and the right one is the third button. All arcade games share the setting.
 
 | Action | NES controller | Button Layout SNES | Button Layout NES | Keyboard |
 | --- | --- | --- | --- | --- |
-| Shoot (Salamander: shoot and missile) | B | Y | B | Z |
+| Shoot | B | Y | B | Z |
 | Power-up | A | B | A | X |
-| Missile (Lifeforce Japan); shoot in the other games | - | A | Y | V |
-| Missile (Lifeforce Japan) | - | X | X | C |
+| Third button | - | A or X | Y or X | V or C |
 
-The two layout columns name the buttons as on a SNES controller. On an Xbox pad, SNES Y, B, A and X are X, A, B and Y; on a PlayStation pad they are Square, Cross, Circle and Triangle.
+What the buttons do in each game:
+
+| Game | Shoot | Power-up | Third button |
+| --- | --- | --- | --- |
+| Salamander, Lifeforce (US) | Shoot and missile | Power-up | As Shoot |
+| Lifeforce (Japan) | Shoot | Power-up | Missile |
+| Nemesis, Gradius | Shoot and missile | Power-up | Missile |
+| TwinBee | Shoot | Bomb | As Shoot |
+| Galactic Warriors | Attack | Use the weapon | Choose the weapon |
+| Black Panther | Button 1 | Button 2 | As Shoot |
+
+The two layout columns of the first table name the buttons as on a SNES controller. On an Xbox pad, SNES Y, B, A and X are X, A, B and Y; on a PlayStation pad they are Square, Cross, Circle and Triangle.
 
 | Action | SNES / Wii Classic | Xbox pad | PlayStation pad | NES controller | Keyboard |
 | --- | --- | --- | --- | --- | --- |
@@ -316,7 +353,7 @@ The two layout columns name the buttons as on a SNES controller. On an Xbox pad,
 
 A coin is inserted when SELECT is released, and only when no other button was pressed while it was held, so opening the settings menu does not insert a coin. Each controller's SELECT feeds its own coin slot: a two player game is started with a credit from each controller (or two from the first) and START on the second controller. While START is held, A switches the frame rate display (top left, in the border) on or off; the same setting is also in the settings menu. Shooting has a rapid fire setting, *Rapid Fire on B*, named after the NES controller's button.
 
-**SELECT + START** opens the settings menu while the game keeps its state (in the carousel, **SELECT** alone does); leaving the menu returns to where you were. It offers the screen mode (with or without scanlines) and the scanline type, the frame rate display, audio on/off, the button layout, rapid fire on B, the external audio output on boards that have one, the volume of the speaker or audio jack on the Fruit Jam, the Feather RP2350 with the TLV320DAC3100, the Olimex RP2040-PICO-PC and the PicoPocket handhelds (a short tune plays while it is selected), *Invert Colors* on the PicoPocket handhelds, the NeoPixel VU meter on the Fruit Jam, *Reset Game*, the controller test screen, [USB drive mode](#usb-drive-mode), BOOTSEL mode, the [theme, startup tune and button clicks](#graphical-menu) of the menu, *System info*, the overscan fix for the menus, the [DIP switches](#dip-switches) of the running game and, on boards with PSRAM, *Disable PSRAM*. With both games on the card it also offers *Quit game*, which returns to the menu that chooses the game, and when started from pico-bootLoader *Return to boot loader*. Settings are remembered on the SD card. Changes are saved when the menu is closed, see [Graphical menu](#graphical-menu).
+**SELECT + START** opens the settings menu while the game keeps its state (in the carousel, **SELECT** alone does); leaving the menu returns to where you were. It offers the screen mode (with or without scanlines) and the scanline type, the frame rate display, audio on/off, the button layout, rapid fire on B, the external audio output on boards that have one, the volume of the speaker or audio jack on the Fruit Jam, the Feather RP2350 with the TLV320DAC3100, the Olimex RP2040-PICO-PC and the PicoPocket handhelds (a short tune plays while it is selected), *Invert Colors* on the PicoPocket handhelds, the NeoPixel VU meter on the Fruit Jam, *Reset Game*, the controller test screen, [USB drive mode](#usb-drive-mode), BOOTSEL mode, the [theme, startup tune and button clicks](#graphical-menu) of the menu, *System info*, the overscan fix for the menus, the [DIP switches](#dip-switches) of the running game, for TwinBee [Tate mode](#twinbee-and-tate-mode) and, on boards with PSRAM, *Disable PSRAM*. With more than one game on the card it also offers *Quit game*, which returns to the menu that chooses the game, and when started from pico-bootLoader *Return to boot loader*. Settings are remembered on the SD card. Changes are saved when the menu is closed, see [Graphical menu](#graphical-menu).
 
 **Overscan fix in menu** is meant for TVs that cut off the edges of the picture: **Rows** leaves the top and bottom text rows of the settings menu blank, **Rows & columns** also leaves the first and last columns blank. It applies to the settings menu only, not to the game picture.
 
@@ -324,20 +361,42 @@ A coin is inserted when SELECT is released, and only when no other button was pr
 
 Entries that the sister projects offer are absent here because they have nothing to act on: there are no save states, no frame skip setting and no *Overclock* setting, since the clock is fixed; see [Overclocking](#overclocking).
 
+### TwinBee and Tate mode
+
+TwinBee was made for a monitor mounted on its side: the original picture is 224 pixels wide and 256 pixels tall. While it is running, the settings menu has a *Tate mode* setting that chooses how it is shown, as in the other arcade games of this family. The other games do not have the setting.
+
+| Tate mode | Picture | For |
+| --- | --- | --- |
+| Off (default) | Turned upright and shown in the centre of the screen. All 256 lines are scaled to the height of the screen; a screen line that falls between two lines of the picture shows a mix of both. | A normal monitor or TV |
+| Bottom left | The picture turned so that it is upright on a monitor turned 90 degrees clockwise, pixel exact. | A monitor turned 90 degrees clockwise, so that its bottom edge is on the left |
+| Bottom right | The same picture, rotated by 180 degrees. | A monitor turned 90 degrees counter-clockwise, so that its bottom edge is on the right |
+
+The settings menu itself is not rotated.
+
 ### DIP switches
 
 While a game is running, the settings menu also lists the DIP switches of that game, under a heading of their own. A changed switch restarts the game, so the current game and the high score are lost; the menu asks for confirmation first. **DEFAULT** selects MAME's defaults. The choices are kept per game and version, in `/SAVES/SALAMANDER` on the SD card.
 
-| Setting | Salamander, Lifeforce (US) | Lifeforce (Japan) |
+| Setting | Salamander, Lifeforce (US) | Lifeforce (Japan) | The other games |
+| --- | --- | --- | --- |
+| Coins per credit | *Coinage* | *Coin A* and *Coin B*, one for each coin slot | *Coin A* and *Coin B* |
+| Lives | 2, 3, 5, 7 | 3, 4, 5, 6 | See below |
+| Coin slots | 1, 2 | 1, 2 | Not available |
+| Max credits | 1, 3, 5, 9 | Not available | Not available |
+| Bonus life | Not available | 70k and every 200k, 100k and every 300k, 70k only, 100k only | See below |
+| Difficulty | Easy, Normal, Hard, Hardest | Easy, Normal, Hard, Hardest | Easy, Normal, Hard, Hardest |
+| Demo sounds | Off, On | Off, On | Off, On |
+| Service mode | Off, On | Off, On | Off, On; not in Black Panther |
+| Continue | Not available | Not available | Black Panther: Off, 2 areas, 3 areas, 4 areas |
+
+| Game | Lives | Bonus life |
 | --- | --- | --- |
-| Coins per credit | *Coinage* | *Coin A* and *Coin B*, one for each coin slot |
-| Lives | 2, 3, 5, 7 | 3, 4, 5, 6 |
-| Coin slots | 1, 2 | 1, 2 |
-| Max credits | 1, 3, 5, 9 | Not available |
-| Bonus life | Not available | 70k and every 200k, 100k and every 300k, 70k only, 100k only |
-| Difficulty | Easy, Normal, Hard, Hardest | Easy, Normal, Hard, Hardest |
-| Demo sounds | Off, On | Off, On |
-| Service mode | Off, On | Off, On |
+| Nemesis | 3, 4, 5, 7 | 50k and every 100k, 30k, 50k, 100k |
+| Nemesis (World) | 2, 3, 5, 7 | 20k and every 70k, 30k and every 80k, 20k, 30k |
+| Gradius | 3, 4, 5, 7 | 20k and every 70k, 30k and every 80k, 20k, 30k |
+| TwinBee | 2, 3, 4, 7 | 20k and 100k, 30k and 120k, 40k and 140k, 50k and 160k |
+| Galactic Warriors | 1, 2, 3, 7 | 30k, 100k, 200k and 400k; 40k, 120k, 240k and 480k; 50k, 150k, 300k and 600k; 100k, 200k, 400k and 800k |
+| Black Panther | 3, 4, 5, 7 | 50k and 100k, 20k and 50k, 30k and 70k, 80k and 150k |
 
 With *Service mode* on, the game starts in its own test screens instead of the game. Press START to move past the color test. Turn it off in the settings menu to play again. The setting that disables the coin slots is not offered, because no game could then be started.
 
@@ -358,11 +417,11 @@ cd pico-salamander
 
 Every configuration must be built with `-2` (RP2350). `EXTRA_CMAKE_ARGS=-DSAL_FRAME_STATS=1` prints over the serial console, every five seconds, the time a frame takes per part (main CPU, sound board, YM2151, drawing) and the time left before the display needs the next frame.
 
-Two generated files are checked in, so the build does not need Python. `salamand/z80_ops.h`, the instruction loop of the Z80 core, comes from MAME's opcode list `salamand/z80.lst` through `tools/z80gen.py`. `salamand/musashi/m68kops.c` holds Musashi's 68000 opcode handlers with the dispatch tables of `tools/m68k_dispatch.py` in place of the jump table Musashi builds at run time, which would take 320 KB of RAM; the script also marks the handlers the game runs most (`salamand/musashi/hot_handlers.txt`, from a profile made by the host harness) for placement in SRAM. The built-in screensaver image (`DefaultSS444.c`, `DefaultSS555.c`) is made from a frame of the game by `tools/mkdefaultss.py`, the screenshots of this README by `tools/screenshots.sh`, and the menu artwork of pico-bootLoader (`emu/assets/themes/0/salamander.png` and `themes/1/salamander.png`) by `tools/mkartwork.py` from the frames of `tools/capture_footage.sh`; all take the pictures from your own ROM sets through the host harness. The pictures of the game carousel (`carousel_art.c`) are made from each game's title screen by `tools/carousel_frames.sh` with pico_shared's `tools/mkcarousel.py`, also from your own ROM sets. The picture of the splash screen (`splash_picture.h`) is made from `assets/SplashPicture.png` with pico_shared's `tools/mkpicture8.py`; its cabinet shows the picture of Salamander from the carousel. The moving picture on the cabinet's monitor is made by the same tool from frames of Salamander, captured with the host harness. `tools/mkupdateall.py` writes the two sets into pico-bootLoader's `updateAll/updateAll.json` from the ROM table, `salamand/sal_sets.c`.
+Two generated files are checked in, so the build does not need Python. `salamand/z80_ops.h`, the instruction loop of the Z80 core, comes from MAME's opcode list `salamand/z80.lst` through `tools/z80gen.py`. `salamand/musashi/m68kops.c` holds Musashi's 68000 opcode handlers with the dispatch tables of `tools/m68k_dispatch.py` in place of the jump table Musashi builds at run time, which would take 320 KB of RAM; the script also marks the handlers the game runs most (`salamand/musashi/hot_handlers.txt`, from a profile made by the host harness) for placement in SRAM. The built-in screensaver image (`DefaultSS444.c`, `DefaultSS555.c`) is made from a frame of the game by `tools/mkdefaultss.py`, the screenshots of this README by `tools/screenshots.sh`, and the menu artwork of pico-bootLoader (`emu/assets/themes/0/salamander.png` and `themes/1/salamander.png`) by `tools/mkartwork.py` from the frames of `tools/capture_footage.sh`; all take the pictures from your own ROM sets through the host harness. The pictures of the game carousel (`carousel_art.c`) are made from each game's title screen (that of Black Panther was drawn by SolverTwins) by `tools/carousel_frames.sh` with pico_shared's `tools/mkcarousel.py`, also from your own ROM sets. The picture of the splash screen (`splash_picture.h`) is made from `assets/SplashPicture.png` with pico_shared's `tools/mkpicture8.py`; its cabinet shows the picture of Salamander from the carousel. The moving picture on the cabinet's monitor is made by the same tool from frames of Salamander, captured with the host harness. `tools/mkupdateall.py` writes the sets, except Black Panther, into pico-bootLoader's `updateAll/updateAll.json` from the ROM table, `salamand/sal_sets.c`.
 
 ### Host test harness
 
-The emulated board in `salamand/` is plain C without Pico dependencies, and also builds for Linux. The host test harness in `hosttest/` runs both games on a PC, writes frames and sound to files or plays them live in a window, profiles the main CPU, compares the YM2151 with ymfm, checks the 68000 core against an unmodified Musashi and runs the game from a simulated flash copy, as a board without PSRAM does. See [hosttest/README.md](hosttest/README.md).
+The emulated board in `salamand/` is plain C without Pico dependencies, and also builds for Linux. The host test harness in `hosttest/` runs the games on a PC, writes frames and sound to files or plays them live in a window, profiles the main CPU, compares the YM2151 with ymfm, checks the 68000 core against an unmodified Musashi and runs the game from a simulated flash copy, as a board without PSRAM does. See [hosttest/README.md](hosttest/README.md).
 
 ***
 
@@ -377,16 +436,17 @@ The emulated board in `salamand/` is plain C without Pico dependencies, and also
 - The [PicoNES PCB](#picones-pcb) was designed by **John Edgar Park** ([@johnedgarpark](https://twitter.com/johnedgarpark)); the 3D-printed case for it by [DynaMight1124](https://github.com/DynaMight1124).
 - The ROM loader, the drawing in bands, the sound board a frame behind on the second core and the host harness follow pico-1943 and pico-galagino.
 - The research of [Liu Szuping](https://github.com/szuping) for an earlier RP2350 port of Salamander (hardware notes, timing measurements and a profile of the game) served as a reference.
-- The drawing order of the sprites was corrected by Jose ([SolverTwins](https://github.com/SolverTwins)).
+- Jose ([SolverTwins](https://github.com/SolverTwins)): the games Nemesis, Gradius, TwinBee, Galactic Warriors and Black Panther, with their boards and the sound board of the GX400 (`sal_sound_gx.c`), from `pico-gradius` in [pico-bootLoader-extra](https://github.com/SolverTwins/pico-bootLoader-extra), under the GNU General Public License v3.0. Jose also corrected the drawing order of the sprites.
+- AY-3-8910 and K005289 emulation: after MAME's `ay8910.cpp` (Couriersud) and `k005289.cpp` (Bryan McPhail); BSD-3-Clause licence.
 - miniz (inflate and CRC32): Rich Geldreich and others; see the licence text in [third_party/miniz/miniz.c](third_party/miniz/miniz.c).
 - updateAll, the ROM set installer included in the releases as `updateAll.exe`: [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader/tree/main/updateAll), under the GNU General Public License v3.0, built with miniz and cJSON (MIT licence). Its source is in that repository.
 
 ### Use of AI
 
-The emulation core (the 68000 bus and its dispatch tables, the video and the sound board), the board glue, the host harness and the performance and memory work were developed by Frank Hoedemakers with the help of [Anthropic Claude](https://www.anthropic.com/claude) (Opus 5 and Fable 5.1).
+The emulation core (the 68000 bus and its dispatch tables, the video and the sound board), the board glue, the host harness and the performance and memory work were developed by Frank Hoedemakers with the help of [Anthropic Claude](https://www.anthropic.com/claude) (Opus 5, Opus 5.6 and Fable 5.1). The five games by Jose were written with Anthropic Claude as well.
 
 ### Licence
 
 The project is distributed under the GNU General Public License v3.0; see [LICENSE](LICENSE).
 
-Salamander and Lifeforce are copyright 1986 Konami. This project is not affiliated with Konami or with the MAME project.
+The games are copyright 1985-1987 Konami. This project is not affiliated with Konami or with the MAME project.

@@ -22,6 +22,8 @@ static void reg(ym2151_t *ym, int r, int v)
 int main(int argc, char **argv)
 {
     static ym2151_t ym;
+    static int16_t tables[8192];
+    ym2151_tables(tables);
     ym2151_init(&ym, 3579545, RATE);
     ym2151_reset(&ym);
     /* channel 0: algorithm 7 (all four operators to the output), both

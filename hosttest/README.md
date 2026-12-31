@@ -10,9 +10,11 @@ python3 hosttest/ppm2png.py hosttest/out/frame_02400.ppm
 ./hosttest/zex_host zexdoc.com zexall.com
 ```
 
-`sal_host` reads the sets from a folder laid out as the SD card (`SALAMAND`, `LIFEFRCE`) through the same loader as the firmware, runs the given number of frames with scripted input, writes every Nth frame as a 320 x 240 PPM and the sound as a stereo WAV file. Every second it reports the time per frame of the main CPU, the sound board and the drawing, and what the machine did (the program counters, the sound latch writes and interrupts, the sprites drawn). `--layers` draws only the characters or only the sprites, `--dumpram` writes the video RAM of a frame to files, and `--only` plays one sound chip at a time.
+`sal_host` reads the sets from a folder laid out as the SD card (`SALAMAND`, `LIFEFRCE`, `NEMESIS`, ...) through the same loader as the firmware, runs the given number of frames with scripted input, writes every Nth frame as a 320 x 240 PPM and the sound as a stereo WAV file. Every second it reports the time per frame of the main CPU, the sound board and the drawing, and what the machine did (the program counters, the sound latch writes and interrupts, the sprites drawn). `--layers` draws only the characters or only the sprites, `--dumpram` writes the video RAM of a frame to files, and `--only` plays one sound chip at a time.
 
-`--dsw0 N` and `--dsw1 N` set the DIP switches instead of the set's defaults, and `--service` turns the service switch on.
+`--dsw0 N` and `--dsw1 N` set the DIP switches instead of the set's defaults, and `--service` turns the service switch on. `--variant N` chooses a version of the set, and `--keys FRAME:MASK` presses buttons (`SAL_IN_*` in `salamand/sal.h`, in hexadecimal) for six frames. `--upright` writes the frames of TwinBee, which was made for a monitor on its side, upright.
+
+`--sram N` gives the machine N KB of SRAM and the rest from a second pool, as on a board with PSRAM, to check that the emulation does not depend on where its memory is.
 
 `--no-psram --flash FILE` runs the game from a simulated flash copy, as a board without PSRAM does, and limits the ROM loader's scratch memory to what the SRAM heap of such a board has room for. It also checks that the copy matches, byte for byte, what the loader builds in memory. `--flash-kb` sets the size of the flash, and `--fail-read N` makes the loader's reads fail from the Nth on during the copy, which must then leave nothing behind.
 

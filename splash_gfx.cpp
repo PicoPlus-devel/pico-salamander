@@ -14,6 +14,7 @@ void splashPage(MenuGfx::Splash &page)
         {"YM2151, VLM5030", "J. Burczynski, E. Corvi"},
         {nullptr, "Tatsuyuki Satoh"},
         {"Pico port", "@frenskefrens"},
+        {nullptr, "SolverTwins (5 games)"},
         {"HDMI driver", "fliperama86"},
         {"NES/WII controllers", "@PaintYourDragon"},
         {nullptr, "@adafruit"},
@@ -21,7 +22,7 @@ void splashPage(MenuGfx::Splash &page)
     page.picture = &splashPicture;
     page.clip = &splashPictureClip;
     page.title = "Salamander";
-    page.subtitle = "Salamander and Lifeforce";
+    page.subtitle = "Seven Konami arcade games";
     page.credits = credits;
     page.creditCount = sizeof(credits) / sizeof(credits[0]);
     page.link = "github.com/PicoPlus-devel/pico-salamander";
