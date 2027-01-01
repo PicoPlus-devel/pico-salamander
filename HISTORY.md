@@ -1,5 +1,9 @@
 # History of changes
 
+## v0.5.1
+
+- **PicoPocket and PicoPocket Royale.** The games now run on these handhelds with a Raspberry Pi Pico 2, with their own display, buttons and speaker, standalone or started from pico-bootLoader. A game is copied into the handheld's flash the first time it starts. As on a NES controller, the separate missile button of Lifeforce (Japan) is not available. See [PicoPocket and PicoPocket Royale](https://github.com/PicoPlus-devel/pico-salamander#picopocket-and-picopocket-royale) in the readme.
+
 ## v0.5
 
 - **Faster startup.** Unzipped ROM files on the SD card, as updateAll installs them, are no longer read in full at startup, so the list of games appears sooner.
