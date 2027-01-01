@@ -600,6 +600,15 @@ static void *coreBlock(void *p)
     return p;
 }
 
+// From the SRAM heap, whatever is kept of it.
+static void *heapAlloc(uint32_t size)
+{
+    void *p = coreBlock(__real_malloc(size));
+    if (p)
+        coreSram += size;
+    return p;
+}
+
 // The memory a set keeps while it runs, see sal_mem_t: from the arena while it
 // lasts, then the SRAM heap, and then PSRAM for the RAM that may be slower. The
 // core asks for what it uses most first.
@@ -618,11 +627,8 @@ static void *coreAlloc(uint32_t size, sal_mem_t kind)
     const bool psram = Frens::isPsramEnabled();
     const uint32_t kept = psram || kind == SAL_MEM_SPARE ? HEAP_KEPT_PSRAM : HEAP_KEPT_NO_PSRAM;
     if ((uint32_t)mallinfo().fordblks >= size + kept)
-        if (void *p = coreBlock(__real_malloc(size)))
-        {
-            coreSram += size;
+        if (void *p = heapAlloc(size))
             return p;
-        }
     if (!psram || kind != SAL_MEM_RAM)
         return nullptr;
     corePsram += size;
@@ -1051,11 +1057,15 @@ static void startSet(int set)
             return;
         }
     }
-    bool started = sal_start((sal_set_id_t)set, v, parts, coreAlloc);
+    bool started = true;
 #if !FRENS_LCD
-    if (started && sal_vertical())
-        started = (turnBuf = (uint16_t *)coreAlloc(TURN_BAND * SAL_W * sizeof(uint16_t), SAL_MEM_SRAM)) != nullptr;
+    // Before sal_start(): the last thing that does is to fill the heap with copies
+    // of ROM pages, down to what is kept of it. After that there was no room for
+    // this buffer, or there was, depending on a few bytes more or less.
+    if (sal_sets[set].vertical)
+        started = (turnBuf = (uint16_t *)heapAlloc(TURN_BAND * SAL_W * sizeof(uint16_t))) != nullptr;
 #endif
+    started = started && sal_start((sal_set_id_t)set, v, parts, coreAlloc);
     if (!started)
     {
         printf("%s: not enough memory, %lu bytes of SRAM free\n", sal_sets[set].title,

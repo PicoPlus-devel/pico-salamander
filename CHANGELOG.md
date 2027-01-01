@@ -1,6 +1,6 @@
 # pico-salamander
 
-**v1.0** adds five Konami games, Nemesis, Gradius, TwinBee, Galactic Warriors and Black Panther, and a graphical menu, with a new look for the game list, settings that open over the running game, three color themes and a splash screen with a tune.
+**v1.0.1** fixes TwinBee: on some boards it did not start, with the message that there is not enough memory for it.
 
 An emulator of the arcade games Salamander, Lifeforce, Nemesis, Gradius, TwinBee, Galactic Warriors and Black Panther (Konami, 1985-1987) for RP2350 boards with HDMI output. Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck and the PicoPocket handhelds.
 
@@ -14,6 +14,10 @@ An emulator of the arcade games Salamander, Lifeforce, Nemesis, Gradius, TwinBee
 > An **RP2350** board with HSTX video output or an LCD is required: the Adafruit Fruit Jam, a Pimoroni Pico Plus 2 or Raspberry Pi Pico 2, the Murmulator M2, the Adafruit Feather RP2350 with HSTX port, the Olimex RP2040-PICO-PC with a Pico 2, the Pico Computer 3, the PCB for the Waveshare RP2350-PiZero or the PicoPocket handhelds with a Pico 2. PSRAM is optional. The original RP2040 (Pico 1) is not supported.
 
 # Changelog
+
+## v1.0.1
+
+- **TwinBee.** On some boards the game did not start, with the message "There is not enough memory for it". Whether this happened could also depend on how the emulator was started, on its own or from pico-bootLoader.
 
 ## v1.0
 
@@ -33,10 +37,6 @@ An emulator of the arcade games Salamander, Lifeforce, Nemesis, Gradius, TwinBee
 - **SD card.** When the board was reset while it read the SD card, the card was sometimes not found until the next reset.
 
 See [Graphical menu](https://github.com/PicoPlus-devel/pico-salamander#graphical-menu).
-
-## v0.5.1
-
-- **PicoPocket and PicoPocket Royale.** The games now run on these handhelds with a Raspberry Pi Pico 2, with their own display, buttons and speaker, standalone or started from pico-bootLoader. A game is copied into the handheld's flash the first time it starts. As on a NES controller, the separate missile button of Lifeforce (Japan) is not available. See [PicoPocket and PicoPocket Royale](https://github.com/PicoPlus-devel/pico-salamander#picopocket-and-picopocket-royale) in the readme.
 
 ## previous changes
 
